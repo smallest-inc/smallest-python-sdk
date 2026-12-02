@@ -12,6 +12,7 @@ if typing.TYPE_CHECKING:
         GetSubscriptionUserResponseDataLimits,
         GetUserResponse,
         GetUserResponseData,
+        GetUserResponseDataApiKeyScopesItem,
     )
 _dynamic_imports: typing.Dict[str, str] = {
     "GetSubscriptionUserResponse": ".types",
@@ -19,6 +20,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "GetSubscriptionUserResponseDataLimits": ".types",
     "GetUserResponse": ".types",
     "GetUserResponseData": ".types",
+    "GetUserResponseDataApiKeyScopesItem": ".types",
 }
 
 
@@ -49,4 +51,5 @@ __all__ = [
     "GetSubscriptionUserResponseDataLimits",
     "GetUserResponse",
     "GetUserResponseData",
+    "GetUserResponseDataApiKeyScopesItem",
 ]

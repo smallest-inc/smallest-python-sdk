@@ -6096,6 +6096,1010 @@
           }
         }
       }
+    },
+    {
+      "id": "6bed0a11-a65f-4bf8-b7a1-05bfd804a68b",
+      "name": "Get CPS limits - default",
+      "request": {
+        "urlPathTemplate": "/product/cps-limits",
+        "method": "GET",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"providers\": {\n      \"key\": {\n        \"cpsLimit\": 5,\n        \"isUnlimited\": false\n      }\n    },\n    \"trunks\": [\n      {\n        \"terminationUrl\": \"43.205.53.11:5091\",\n        \"cpsLimit\": 1,\n        \"numbers\": [\n          {\n            \"trunkId\": \"6a1b2c3d4e5f60718293a4b5\",\n            \"phoneNumber\": \"+919240923804\",\n            \"isActive\": true\n          }\n        ]\n      }\n    ],\n    \"totalCps\": 1\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "6bed0a11-a65f-4bf8-b7a1-05bfd804a68b",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      },
+      "postServeActions": []
+    },
+    {
+      "id": "aeea59e8-cd15-4d50-bdd7-6e5db9fe9048",
+      "name": "Set a SIP trunk's CPS - default",
+      "request": {
+        "urlPathTemplate": "/product/custom-trunk/cps-limit",
+        "method": "PATCH",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"trunksUpdated\": 1\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "aeea59e8-cd15-4d50-bdd7-6e5db9fe9048",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "a3602cac-a087-4688-8fcf-7735d03cb210",
+      "name": "List what an agent answers on - default",
+      "request": {
+        "urlPathTemplate": "/agent/{agentId}/answers",
+        "method": "GET",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "agentId": {
+            "equalTo": "agentId"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"answers\": [\n      {}\n    ]\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "a3602cac-a087-4688-8fcf-7735d03cb210",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "0a0f2fe8-47d8-479e-97d9-c92fd51ea4ce",
+      "name": "Attach an inbound source to an agent - default",
+      "request": {
+        "urlPathTemplate": "/agent/{agentId}/answers",
+        "method": "POST",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "agentId": {
+            "equalTo": "agentId"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"_id\": \"_id\",\n    \"agentId\": \"agentId\",\n    \"sourceKind\": \"phoneNumber\",\n    \"sourceId\": \"sourceId\",\n    \"number\": \"number\",\n    \"createdAt\": \"2024-01-15T09:30:00Z\",\n    \"updatedAt\": \"2024-01-15T09:30:00Z\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "0a0f2fe8-47d8-479e-97d9-c92fd51ea4ce",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "1198c79e-eb57-4887-a225-3bc304be0192",
+      "name": "Detach an inbound source from an agent - default",
+      "request": {
+        "urlPathTemplate": "/agent/{agentId}/answers/{sourceId}",
+        "method": "DELETE",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "agentId": {
+            "equalTo": "agentId"
+          },
+          "sourceId": {
+            "equalTo": "sourceId"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"detached\": true\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "1198c79e-eb57-4887-a225-3bc304be0192",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "d95af7b8-2dae-40fb-a8de-a97acb8b1958",
+      "name": "List an agent's default caller IDs - default",
+      "request": {
+        "urlPathTemplate": "/agent/{agentId}/caller-ids",
+        "method": "GET",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "agentId": {
+            "equalTo": "agentId"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"callerIds\": [\n      {}\n    ]\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "d95af7b8-2dae-40fb-a8de-a97acb8b1958",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "bbdaa0da-8254-44b2-9682-96af31f22a1a",
+      "name": "Attach a default caller ID to an agent - default",
+      "request": {
+        "urlPathTemplate": "/agent/{agentId}/caller-ids",
+        "method": "POST",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "agentId": {
+            "equalTo": "agentId"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"_id\": \"_id\",\n    \"agentId\": \"agentId\",\n    \"sourceKind\": \"phoneNumber\",\n    \"sourceId\": \"sourceId\",\n    \"number\": \"number\",\n    \"createdAt\": \"2024-01-15T09:30:00Z\",\n    \"updatedAt\": \"2024-01-15T09:30:00Z\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "bbdaa0da-8254-44b2-9682-96af31f22a1a",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "1998e34f-b3e8-411f-9533-4747ca345196",
+      "name": "Detach a default caller ID from an agent - default",
+      "request": {
+        "urlPathTemplate": "/agent/{agentId}/caller-ids/{sourceId}",
+        "method": "DELETE",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "agentId": {
+            "equalTo": "agentId"
+          },
+          "sourceId": {
+            "equalTo": "sourceId"
+          }
+        },
+        "queryParameters": {
+          "number": {
+            "equalTo": "number"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"detached\": true\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "1998e34f-b3e8-411f-9533-4747ca345196",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "76d0f7fe-3271-4f8f-a967-f113a1c5a027",
+      "name": "Set an agent's transfer caller ID - default",
+      "request": {
+        "urlPathTemplate": "/agent/{agentId}/transfer-source",
+        "method": "PUT",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "agentId": {
+            "equalTo": "agentId"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"transferFromNumber\": \"transferFromNumber\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "76d0f7fe-3271-4f8f-a967-f113a1c5a027",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "c47daf0f-56a5-4e68-879d-972698748daf",
+      "name": "Get a signed recording download link - default",
+      "request": {
+        "urlPathTemplate": "/recordings/{callId}",
+        "method": "GET",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "callId": {
+            "equalTo": "CALL-1781127346211-e765f7"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"url\": \"url\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "c47daf0f-56a5-4e68-879d-972698748daf",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "c77b6bfa-6ac9-47d1-a704-ed4aa2ac2fdf",
+      "name": "Abort a call - default",
+      "request": {
+        "urlPathTemplate": "/conversation/abort",
+        "method": "POST",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"callId\": \"CALL-1778226705739-7e4c17\",\n    \"status\": \"aborted\",\n    \"previousStatus\": \"in_queue\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "c77b6bfa-6ac9-47d1-a704-ed4aa2ac2fdf",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "8915328d-5770-4ee7-a7d1-0dd05841b480",
+      "name": "Search rentable phone numbers in inventory - default",
+      "request": {
+        "urlPathTemplate": "/product/get-available-numbers",
+        "method": "GET",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "queryParameters": {
+          "countryCode": {
+            "equalTo": "US"
+          },
+          "provider": {
+            "equalTo": "twilio"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": [\n    {\n      \"phoneNumber\": \"13183747513\",\n      \"countryCode\": \"US\",\n      \"provider\": \"twilio\",\n      \"areaCode\": \"Louisiana\"\n    }\n  ]\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "8915328d-5770-4ee7-a7d1-0dd05841b480",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      },
+      "postServeActions": []
+    },
+    {
+      "id": "2e4e1e92-b6cd-486e-8373-70c66707295a",
+      "name": "List inbound SIP trunks - default",
+      "request": {
+        "urlPathTemplate": "/sip-trunk/inbound",
+        "method": "GET",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": [\n    {\n      \"_id\": \"_id\",\n      \"livekitTrunkId\": \"livekitTrunkId\",\n      \"name\": \"name\",\n      \"numbers\": [\n        \"numbers\"\n      ],\n      \"allowedAddresses\": [\n        \"allowedAddresses\"\n      ],\n      \"allowedNumbers\": [\n        \"allowedNumbers\"\n      ],\n      \"mediaEncryption\": \"disable\",\n      \"krispEnabled\": true,\n      \"ringingTimeoutSeconds\": 1,\n      \"authUsername\": \"authUsername\",\n      \"sipHost\": \"5rdbhjuwtlk.sip.livekit.cloud\",\n      \"isActive\": true,\n      \"createdAt\": \"2024-01-15T09:30:00Z\",\n      \"updatedAt\": \"2024-01-15T09:30:00Z\"\n    }\n  ]\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "2e4e1e92-b6cd-486e-8373-70c66707295a",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      },
+      "postServeActions": []
+    },
+    {
+      "id": "d79e2785-53da-4b74-8117-33a8bb7c29f9",
+      "name": "Create an inbound SIP trunk - default",
+      "request": {
+        "urlPathTemplate": "/sip-trunk/inbound",
+        "method": "POST",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"_id\": \"_id\",\n    \"livekitTrunkId\": \"livekitTrunkId\",\n    \"name\": \"name\",\n    \"numbers\": [\n      \"numbers\"\n    ],\n    \"allowedAddresses\": [\n      \"allowedAddresses\"\n    ],\n    \"allowedNumbers\": [\n      \"allowedNumbers\"\n    ],\n    \"mediaEncryption\": \"disable\",\n    \"krispEnabled\": true,\n    \"ringingTimeoutSeconds\": 1,\n    \"authUsername\": \"authUsername\",\n    \"sipHost\": \"5rdbhjuwtlk.sip.livekit.cloud\",\n    \"agent\": {\n      \"id\": \"id\",\n      \"name\": \"name\"\n    },\n    \"isActive\": true,\n    \"createdAt\": \"2024-01-15T09:30:00Z\",\n    \"updatedAt\": \"2024-01-15T09:30:00Z\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "d79e2785-53da-4b74-8117-33a8bb7c29f9",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "04b42d7f-3ee0-4496-b0ea-33c81c5341af",
+      "name": "Delete an inbound SIP trunk - default",
+      "request": {
+        "urlPathTemplate": "/sip-trunk/inbound/{trunkId}",
+        "method": "DELETE",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "trunkId": {
+            "equalTo": "trunkId"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"deleted\": true\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "04b42d7f-3ee0-4496-b0ea-33c81c5341af",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "e40089be-647f-45f2-b849-798477cd3add",
+      "name": "Update an inbound SIP trunk - default",
+      "request": {
+        "urlPathTemplate": "/sip-trunk/inbound/{trunkId}",
+        "method": "PATCH",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "trunkId": {
+            "equalTo": "trunkId"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"_id\": \"_id\",\n    \"livekitTrunkId\": \"livekitTrunkId\",\n    \"name\": \"name\",\n    \"numbers\": [\n      \"numbers\"\n    ],\n    \"allowedAddresses\": [\n      \"allowedAddresses\"\n    ],\n    \"allowedNumbers\": [\n      \"allowedNumbers\"\n    ],\n    \"mediaEncryption\": \"disable\",\n    \"krispEnabled\": true,\n    \"ringingTimeoutSeconds\": 1,\n    \"authUsername\": \"authUsername\",\n    \"sipHost\": \"5rdbhjuwtlk.sip.livekit.cloud\",\n    \"agent\": {\n      \"id\": \"id\",\n      \"name\": \"name\"\n    },\n    \"isActive\": true,\n    \"createdAt\": \"2024-01-15T09:30:00Z\",\n    \"updatedAt\": \"2024-01-15T09:30:00Z\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "e40089be-647f-45f2-b849-798477cd3add",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "499a5a2f-63f5-470e-bdd0-d9cecd9e6a74",
+      "name": "List outbound SIP trunks - default",
+      "request": {
+        "urlPathTemplate": "/sip-trunk/outbound",
+        "method": "GET",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": [\n    {\n      \"_id\": \"_id\",\n      \"livekitTrunkId\": \"livekitTrunkId\",\n      \"name\": \"name\",\n      \"address\": \"address\",\n      \"transport\": \"auto\",\n      \"numbers\": [\n        \"numbers\"\n      ],\n      \"mediaEncryption\": \"disable\",\n      \"cpsLimit\": 1,\n      \"authUsername\": \"authUsername\",\n      \"isActive\": true,\n      \"createdAt\": \"2024-01-15T09:30:00Z\",\n      \"updatedAt\": \"2024-01-15T09:30:00Z\"\n    }\n  ]\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "499a5a2f-63f5-470e-bdd0-d9cecd9e6a74",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      },
+      "postServeActions": []
+    },
+    {
+      "id": "7888fe70-0d82-4911-9b0f-201e536a3553",
+      "name": "Create an outbound SIP trunk - default",
+      "request": {
+        "urlPathTemplate": "/sip-trunk/outbound",
+        "method": "POST",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"_id\": \"_id\",\n    \"livekitTrunkId\": \"livekitTrunkId\",\n    \"name\": \"name\",\n    \"address\": \"address\",\n    \"transport\": \"auto\",\n    \"numbers\": [\n      \"numbers\"\n    ],\n    \"mediaEncryption\": \"disable\",\n    \"cpsLimit\": 1,\n    \"authUsername\": \"authUsername\",\n    \"isActive\": true,\n    \"createdAt\": \"2024-01-15T09:30:00Z\",\n    \"updatedAt\": \"2024-01-15T09:30:00Z\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "7888fe70-0d82-4911-9b0f-201e536a3553",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "68b72b33-d462-436d-a8f2-8ba5179ebcc6",
+      "name": "Delete an outbound SIP trunk - default",
+      "request": {
+        "urlPathTemplate": "/sip-trunk/outbound/{trunkId}",
+        "method": "DELETE",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "trunkId": {
+            "equalTo": "trunkId"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"deleted\": true\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "68b72b33-d462-436d-a8f2-8ba5179ebcc6",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "dc2193af-e01b-4a8e-859e-46bb3d33c03b",
+      "name": "Update an outbound SIP trunk - default",
+      "request": {
+        "urlPathTemplate": "/sip-trunk/outbound/{trunkId}",
+        "method": "PATCH",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "trunkId": {
+            "equalTo": "trunkId"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"_id\": \"_id\",\n    \"livekitTrunkId\": \"livekitTrunkId\",\n    \"name\": \"name\",\n    \"address\": \"address\",\n    \"transport\": \"auto\",\n    \"numbers\": [\n      \"numbers\"\n    ],\n    \"mediaEncryption\": \"disable\",\n    \"cpsLimit\": 1,\n    \"authUsername\": \"authUsername\",\n    \"isActive\": true,\n    \"createdAt\": \"2024-01-15T09:30:00Z\",\n    \"updatedAt\": \"2024-01-15T09:30:00Z\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "dc2193af-e01b-4a8e-859e-46bb3d33c03b",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "8346ef64-b82a-437d-ac68-20d8739316f5",
+      "name": "List tools - default",
+      "request": {
+        "urlPathTemplate": "/tool",
+        "method": "GET",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": [\n    {\n      \"_id\": \"6a86c89eb3073ea15c328ce0\",\n      \"toolId\": \"tool_ab12cd34ef56gh78ij90kl12\",\n      \"organizationId\": \"6a5f9c9fcf10167aad404c40\",\n      \"type\": \"api_call\",\n      \"definition\": {\n        \"type\": \"api_call\",\n        \"name\": \"get_order_status\",\n        \"description\": \"Look up a customer's order by id and read back its status.\",\n        \"url\": \"https://api.example.com/orders\",\n        \"headers\": {\n          \"Authorization\": \"Bearer TOKEN\",\n          \"Content-Type\": \"application/json\"\n        },\n        \"headersArray\": [\n          {\n            \"key\": \"Authorization\",\n            \"value\": \"Bearer TOKEN\"\n          }\n        ],\n        \"queryParams\": [\n          {\n            \"key\": \"id\",\n            \"value\": \"{{order_id}}\"\n          }\n        ],\n        \"requestBody\": \"{\\\"customer_id\\\": \\\"{{customer_id}}\\\"}\",\n        \"responseVariables\": [\n          {\n            \"variableName\": \"orderStatus\",\n            \"jsonPath\": \"$.data.status\"\n          }\n        ],\n        \"auth\": {\n          \"type\": \"none\",\n          \"token\": \"ORDER_API_TOKEN\",\n          \"name\": \"X-API-Key\",\n          \"value\": \"SEARCH_API_KEY\"\n        },\n        \"fillerPhrases\": [\n          \"Let me check that for you\",\n          \"One moment please\"\n        ]\n      },\n      \"createdAt\": \"2024-01-15T09:30:00Z\",\n      \"updatedAt\": \"2024-01-15T09:30:00Z\"\n    }\n  ]\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "8346ef64-b82a-437d-ac68-20d8739316f5",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      },
+      "postServeActions": []
+    },
+    {
+      "id": "dce83cd2-4763-460d-9140-9243d3f200b8",
+      "name": "Create a tool - default",
+      "request": {
+        "urlPathTemplate": "/tool",
+        "method": "POST",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"_id\": \"6a86c89eb3073ea15c328ce0\",\n    \"toolId\": \"tool_ab12cd34ef56gh78ij90kl12\",\n    \"organizationId\": \"6a5f9c9fcf10167aad404c40\",\n    \"type\": \"api_call\",\n    \"definition\": {\n      \"type\": \"api_call\",\n      \"name\": \"get_order_status\",\n      \"description\": \"Look up a customer's order by id and read back its status.\",\n      \"enabled\": true,\n      \"url\": \"https://api.example.com/orders\",\n      \"method\": \"GET\",\n      \"timeout\": 1,\n      \"headers\": {\n        \"Authorization\": \"Bearer TOKEN\",\n        \"Content-Type\": \"application/json\"\n      },\n      \"headersArray\": [\n        {\n          \"key\": \"Authorization\",\n          \"value\": \"Bearer TOKEN\"\n        }\n      ],\n      \"queryParams\": [\n        {\n          \"key\": \"id\",\n          \"value\": \"{{order_id}}\"\n        }\n      ],\n      \"requestBody\": \"{\\\"customer_id\\\": \\\"{{customer_id}}\\\"}\",\n      \"llmParameters\": [\n        {\n          \"name\": \"name\",\n          \"description\": \"description\",\n          \"type\": \"text\"\n        }\n      ],\n      \"responseVariables\": [\n        {\n          \"variableName\": \"orderStatus\",\n          \"jsonPath\": \"$.data.status\"\n        }\n      ],\n      \"auth\": {\n        \"type\": \"none\",\n        \"token\": \"ORDER_API_TOKEN\",\n        \"name\": \"X-API-Key\",\n        \"value\": \"SEARCH_API_KEY\"\n      },\n      \"timeoutMs\": 1,\n      \"expectsResponse\": true,\n      \"fillerPhrases\": [\n        \"Let me check that for you\",\n        \"One moment please\"\n      ]\n    },\n    \"createdAt\": \"2024-01-15T09:30:00Z\",\n    \"updatedAt\": \"2024-01-15T09:30:00Z\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "dce83cd2-4763-460d-9140-9243d3f200b8",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "a6ae5ba9-0769-4863-901b-eb9869a312e1",
+      "name": "Delete a tool - default",
+      "request": {
+        "urlPathTemplate": "/tool/{toolId}",
+        "method": "DELETE",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "toolId": {
+            "equalTo": "toolId"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": \"Tool deleted successfully\"\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "a6ae5ba9-0769-4863-901b-eb9869a312e1",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "d83e0d8d-36d0-4df2-9c44-e811946f9723",
+      "name": "Update a tool - default",
+      "request": {
+        "urlPathTemplate": "/tool/{toolId}",
+        "method": "PATCH",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "toolId": {
+            "equalTo": "toolId"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"_id\": \"6a86c89eb3073ea15c328ce0\",\n    \"toolId\": \"tool_ab12cd34ef56gh78ij90kl12\",\n    \"organizationId\": \"6a5f9c9fcf10167aad404c40\",\n    \"type\": \"api_call\",\n    \"definition\": {\n      \"type\": \"api_call\",\n      \"name\": \"get_order_status\",\n      \"description\": \"Look up a customer's order by id and read back its status.\",\n      \"enabled\": true,\n      \"url\": \"https://api.example.com/orders\",\n      \"method\": \"GET\",\n      \"timeout\": 1,\n      \"headers\": {\n        \"Authorization\": \"Bearer TOKEN\",\n        \"Content-Type\": \"application/json\"\n      },\n      \"headersArray\": [\n        {\n          \"key\": \"Authorization\",\n          \"value\": \"Bearer TOKEN\"\n        }\n      ],\n      \"queryParams\": [\n        {\n          \"key\": \"id\",\n          \"value\": \"{{order_id}}\"\n        }\n      ],\n      \"requestBody\": \"{\\\"customer_id\\\": \\\"{{customer_id}}\\\"}\",\n      \"llmParameters\": [\n        {\n          \"name\": \"name\",\n          \"description\": \"description\",\n          \"type\": \"text\"\n        }\n      ],\n      \"responseVariables\": [\n        {\n          \"variableName\": \"orderStatus\",\n          \"jsonPath\": \"$.data.status\"\n        }\n      ],\n      \"auth\": {\n        \"type\": \"none\",\n        \"token\": \"ORDER_API_TOKEN\",\n        \"name\": \"X-API-Key\",\n        \"value\": \"SEARCH_API_KEY\"\n      },\n      \"timeoutMs\": 1,\n      \"expectsResponse\": true,\n      \"fillerPhrases\": [\n        \"Let me check that for you\",\n        \"One moment please\"\n      ]\n    },\n    \"createdAt\": \"2024-01-15T09:30:00Z\",\n    \"updatedAt\": \"2024-01-15T09:30:00Z\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "d83e0d8d-36d0-4df2-9c44-e811946f9723",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "dc6e3071-c557-4eb8-8a48-24703af9fa20",
+      "name": "Duplicate a tool - default",
+      "request": {
+        "urlPathTemplate": "/tool/{toolId}/duplicate",
+        "method": "POST",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "toolId": {
+            "equalTo": "toolId"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"_id\": \"6a86c89eb3073ea15c328ce0\",\n    \"toolId\": \"tool_ab12cd34ef56gh78ij90kl12\",\n    \"organizationId\": \"6a5f9c9fcf10167aad404c40\",\n    \"type\": \"api_call\",\n    \"definition\": {\n      \"type\": \"api_call\",\n      \"name\": \"get_order_status\",\n      \"description\": \"Look up a customer's order by id and read back its status.\",\n      \"enabled\": true,\n      \"url\": \"https://api.example.com/orders\",\n      \"method\": \"GET\",\n      \"timeout\": 1,\n      \"headers\": {\n        \"Authorization\": \"Bearer TOKEN\",\n        \"Content-Type\": \"application/json\"\n      },\n      \"headersArray\": [\n        {\n          \"key\": \"Authorization\",\n          \"value\": \"Bearer TOKEN\"\n        }\n      ],\n      \"queryParams\": [\n        {\n          \"key\": \"id\",\n          \"value\": \"{{order_id}}\"\n        }\n      ],\n      \"requestBody\": \"{\\\"customer_id\\\": \\\"{{customer_id}}\\\"}\",\n      \"llmParameters\": [\n        {\n          \"name\": \"name\",\n          \"description\": \"description\",\n          \"type\": \"text\"\n        }\n      ],\n      \"responseVariables\": [\n        {\n          \"variableName\": \"orderStatus\",\n          \"jsonPath\": \"$.data.status\"\n        }\n      ],\n      \"auth\": {\n        \"type\": \"none\",\n        \"token\": \"ORDER_API_TOKEN\",\n        \"name\": \"X-API-Key\",\n        \"value\": \"SEARCH_API_KEY\"\n      },\n      \"timeoutMs\": 1,\n      \"expectsResponse\": true,\n      \"fillerPhrases\": [\n        \"Let me check that for you\",\n        \"One moment please\"\n      ]\n    },\n    \"createdAt\": \"2024-01-15T09:30:00Z\",\n    \"updatedAt\": \"2024-01-15T09:30:00Z\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "dc6e3071-c557-4eb8-8a48-24703af9fa20",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "9dfde220-cfa4-4bd6-ac0d-5ac599a84368",
+      "name": "List secret names - default",
+      "request": {
+        "urlPathTemplate": "/secret",
+        "method": "GET",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": [\n    {\n      \"_id\": \"6a85323f98ca88de9272bb70\",\n      \"name\": \"ORDER_API_TOKEN\",\n      \"createdAt\": \"2024-01-15T09:30:00Z\",\n      \"updatedAt\": \"2024-01-15T09:30:00Z\"\n    }\n  ]\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "9dfde220-cfa4-4bd6-ac0d-5ac599a84368",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      },
+      "postServeActions": []
+    },
+    {
+      "id": "8e5cd9ed-9edb-407d-b755-7e1bfb181a29",
+      "name": "Create a secret - default",
+      "request": {
+        "urlPathTemplate": "/secret",
+        "method": "POST",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": "{\n  \"status\": true,\n  \"data\": {\n    \"_id\": \"6a85323f98ca88de9272bb70\",\n    \"name\": \"ORDER_API_TOKEN\",\n    \"createdAt\": \"2024-01-15T09:30:00Z\",\n    \"updatedAt\": \"2024-01-15T09:30:00Z\"\n  }\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "8e5cd9ed-9edb-407d-b755-7e1bfb181a29",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "adc84c4d-bbba-4a1a-88d9-444fd10ce2d6",
+      "name": "Delete a secret - default",
+      "request": {
+        "urlPathTemplate": "/secret/{secretId}",
+        "method": "DELETE",
+        "headers": {
+          "Authorization": {
+            "matches": "Bearer .+"
+          }
+        },
+        "pathParameters": {
+          "secretId": {
+            "equalTo": "secretId"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"status\": true,\n  \"data\": \"Secret deleted successfully\"\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "adc84c4d-bbba-4a1a-88d9-444fd10ce2d6",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
+    },
+    {
+      "id": "7419ec90-b322-4729-87ed-be4dd356e026",
+      "name": "Get voices for a pool - Lightning v3.1 Standard pool (sample)",
+      "request": {
+        "urlPathTemplate": "/waves/v1/{model}/get_voices",
+        "method": "GET",
+        "pathParameters": {
+          "model": {
+            "equalTo": "lightning-v3.1"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": "{\n  \"voices\": [\n    {\n      \"voiceId\": \"avery\",\n      \"displayName\": \"Avery\",\n      \"tags\": {\n        \"language\": [\n          \"english\"\n        ],\n        \"accent\": \"american\",\n        \"gender\": \"female\",\n        \"age\": \"young\",\n        \"emotions\": [\n          \"emotions\"\n        ],\n        \"usecases\": [\n          \"conversational\"\n        ]\n      }\n    },\n    {\n      \"voiceId\": \"liam\",\n      \"displayName\": \"Liam\",\n      \"tags\": {\n        \"language\": [\n          \"english\"\n        ],\n        \"accent\": \"british\",\n        \"gender\": \"male\",\n        \"age\": \"young\",\n        \"emotions\": [\n          \"emotions\"\n        ],\n        \"usecases\": [\n          \"conversational\"\n        ]\n      }\n    },\n    {\n      \"voiceId\": \"devansh\",\n      \"displayName\": \"Devansh\",\n      \"tags\": {\n        \"language\": [\n          \"hindi\",\n          \"english\"\n        ],\n        \"accent\": \"indian\",\n        \"gender\": \"male\",\n        \"age\": \"young\",\n        \"emotions\": [\n          \"emotions\"\n        ],\n        \"usecases\": [\n          \"conversational\"\n        ]\n      }\n    },\n    {\n      \"voiceId\": \"mishka\",\n      \"displayName\": \"Mishka\",\n      \"tags\": {\n        \"language\": [\n          \"hindi\",\n          \"english\",\n          \"marathi\",\n          \"gujarati\",\n          \"punjabi\",\n          \"bengali\",\n          \"odia\",\n          \"tamil\",\n          \"telugu\"\n        ],\n        \"accent\": \"indian\",\n        \"gender\": \"female\",\n        \"age\": \"young\",\n        \"emotions\": [\n          \"emotions\"\n        ],\n        \"usecases\": [\n          \"conversational\"\n        ]\n      }\n    }\n  ]\n}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "uuid": "7419ec90-b322-4729-87ed-be4dd356e026",
+      "persistent": true,
+      "priority": 3,
+      "metadata": {
+        "mocklab": {
+          "created": {
+            "at": "2020-01-01T00:00:00.000Z",
+            "via": "SYSTEM"
+          }
+        }
+      }
     }
   ],
   "meta": {

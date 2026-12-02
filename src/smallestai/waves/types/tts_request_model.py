@@ -2,4 +2,6 @@
 
 import typing
 
-TtsRequestModel = typing.Union[typing.Literal["lightning_v3.1", "lightning_v3.1_pro"], typing.Any]
+TtsRequestModel = typing.Union[
+    typing.Literal["lightning_v3.1", "lightning_v3.1_pro", "lightning_v3.1_pro_10_26"], typing.Any
+]

@@ -11,12 +11,14 @@ if typing.TYPE_CHECKING:
     from .get_subscription_user_response_data_limits import GetSubscriptionUserResponseDataLimits
     from .get_user_response import GetUserResponse
     from .get_user_response_data import GetUserResponseData
+    from .get_user_response_data_api_key_scopes_item import GetUserResponseDataApiKeyScopesItem
 _dynamic_imports: typing.Dict[str, str] = {
     "GetSubscriptionUserResponse": ".get_subscription_user_response",
     "GetSubscriptionUserResponseData": ".get_subscription_user_response_data",
     "GetSubscriptionUserResponseDataLimits": ".get_subscription_user_response_data_limits",
     "GetUserResponse": ".get_user_response",
     "GetUserResponseData": ".get_user_response_data",
+    "GetUserResponseDataApiKeyScopesItem": ".get_user_response_data_api_key_scopes_item",
 }
 
 
@@ -47,4 +49,5 @@ __all__ = [
     "GetSubscriptionUserResponseDataLimits",
     "GetUserResponse",
     "GetUserResponseData",
+    "GetUserResponseDataApiKeyScopesItem",
 ]

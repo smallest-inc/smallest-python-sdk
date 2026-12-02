@@ -7,6 +7,7 @@ import typing_extensions
 from ....core.pydantic_utilities import IS_PYDANTIC_V2
 from ....core.serialization import FieldMetadata
 from ....core.unchecked_base_model import UncheckedBaseModel
+from .get_user_response_data_api_key_scopes_item import GetUserResponseDataApiKeyScopesItem
 
 
 class GetUserResponseData(UncheckedBaseModel):
@@ -42,6 +43,14 @@ class GetUserResponseData(UncheckedBaseModel):
         typing.Optional[str],
         FieldMetadata(alias="organizationId"),
         pydantic.Field(alias="organizationId", description="The organization ID of the user"),
+    ] = None
+    api_key_scopes: typing_extensions.Annotated[
+        typing.Optional[typing.List[GetUserResponseDataApiKeyScopesItem]],
+        FieldMetadata(alias="apiKeyScopes"),
+        pydantic.Field(
+            alias="apiKeyScopes",
+            description="Present only when the request is made with an API key. `null` means the key has full access.\nA [restricted key](/overview/administration/api-keys#restrict-a-key-to-certain-products) lists its scopes:\n`waves:tts` (Lightning), `waves:stt` (Pulse), `waves:s2s` (Hydra), `waves:slm` (Electron),\n`atoms` (Voice agents) and `billing:read` (Billing and Usage, read only). Any key, restricted or not, can call this endpoint.",
+        ),
     ] = None
 
     if IS_PYDANTIC_V2:

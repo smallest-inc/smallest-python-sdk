@@ -9,6 +9,7 @@ from ...core.http_response import AsyncHttpResponse, HttpResponse
 from ...core.jsonable_encoder import encode_path_param
 from ...core.parse_error import ParsingError
 from ...core.request_options import RequestOptions
+from ...core.serialization import convert_and_respect_annotation_metadata
 from ...core.unchecked_base_model import construct_type
 from ..errors.bad_request_error import BadRequestError
 from ..errors.conflict_error import ConflictError
@@ -18,6 +19,8 @@ from ..errors.locked_error import LockedError
 from ..errors.not_found_error import NotFoundError
 from ..errors.unauthorized_error import UnauthorizedError
 from ..types.locked_error_response import LockedErrorResponse
+from ..types.post_call_analytics_config import PostCallAnalyticsConfig
+from ..types.single_prompt_config import SinglePromptConfig
 from .types.archive_agent_versioning_branches_response import ArchiveAgentVersioningBranchesResponse
 from .types.cancel_publish_agent_versioning_branches_response import CancelPublishAgentVersioningBranchesResponse
 from .types.create_branch_agent_versioning_branches_response import CreateBranchAgentVersioningBranchesResponse
@@ -31,7 +34,9 @@ from .types.rename_agent_versioning_branches_response import RenameAgentVersioni
 from .types.test_call_agent_versioning_branches_response import TestCallAgentVersioningBranchesResponse
 from .types.test_call_v2request_mode import TestCallV2RequestMode
 from .types.update_branch_draft_request_background_sound import UpdateBranchDraftRequestBackgroundSound
+from .types.update_branch_draft_request_pronunciation_dicts_item import UpdateBranchDraftRequestPronunciationDictsItem
 from .types.update_branch_draft_request_slm_model import UpdateBranchDraftRequestSlmModel
+from .types.update_branch_draft_request_timezone import UpdateBranchDraftRequestTimezone
 from .types.update_draft_agent_versioning_branches_response import UpdateDraftAgentVersioningBranchesResponse
 from pydantic import ValidationError
 
@@ -850,7 +855,7 @@ class RawAgentVersioningBranchesClient:
         first_message: typing.Optional[str] = OMIT,
         slm_model: typing.Optional[UpdateBranchDraftRequestSlmModel] = OMIT,
         background_sound: typing.Optional[UpdateBranchDraftRequestBackgroundSound] = OMIT,
-        timezone: typing.Optional[str] = OMIT,
+        timezone: typing.Optional[UpdateBranchDraftRequestTimezone] = OMIT,
         global_knowledge_base_id: typing.Optional[str] = OMIT,
         mute_user_until_first_bot_response: typing.Optional[bool] = OMIT,
         allow_interruptions: typing.Optional[bool] = OMIT,
@@ -866,15 +871,30 @@ class RawAgentVersioningBranchesClient:
         voice_mail_detection_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         denoising_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         redaction_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        pronunciation_dicts: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        pronunciation_dicts: typing.Optional[typing.Sequence[UpdateBranchDraftRequestPronunciationDictsItem]] = OMIT,
         llm_idle_timeout_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         session_timeout_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         call_disposition_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        speech_formatting: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        speech_formatting: typing.Optional[bool] = OMIT,
+        single_prompt_config: typing.Optional[SinglePromptConfig] = OMIT,
+        post_call_analytics_config: typing.Optional[PostCallAnalyticsConfig] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateDraftAgentVersioningBranchesResponse]:
         """
         Upsert the open draft on this branch. If no draft is open, one is created automatically. The request body is an agent config partial in the same camelCase shape as `GET /agent/{id}` (`globalPrompt`, `firstMessage`, `synthesizer`, `language`, `voiceDetectionConfig`, `smartTurnConfig`, ...) and must contain at least one recognized field; the server merges it into the existing draft and returns the resulting draft as a revision-shaped snapshot.
+
+        **Send native JSON types, not stringified values.** Arrays (`language.supported: ["en"]`), booleans (`language.switching.isEnabled: false`), and objects (`timezone: {"label": "(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi", "offset": 5.5}`) must be sent as real JSON. Passing `"[\\"en\\"]"`, `"false"`, or `"Asia/Kolkata"` instead is refused with a Zod-style error naming the offending path and the received type (e.g. `Invalid config: language.supported: Expected array, received string`). This is the single most common integration bug on this endpoint.
+
+        **Post-call-analytics limits.** When the payload includes `postCallAnalyticsConfig.dispositionMetrics`, two aggregate limits are enforced with `400` errors:
+
+        - **Combined prompt length**. The total of every `dispositionMetricPrompt` across all metrics must be ≤ 50,000 characters. Error: `The combined disposition metric prompts can be at most 50000 characters.`
+        - **Enum-choice cap**. Each `dispositionMetricType: ENUM` metric may have at most 20 `choices`. Error: `Each enum metric can have at most 20 choices. Ones already over the limit can stay as they are, but can't grow any further. Remove the extra choices to save.`
+
+        Both limits are grandfathered: an agent already over either limit can still save as long as the change does not make it worse (the combined prompt length does not grow, and no over-limit enum grows or gains new choices). No cap on the number of metrics or on a single prompt's length.
+
+        `allowMultiple` is accepted only on `ENUM` metrics. Setting it on any other type returns `400` with `Disposition metric "<identifier>" may only set allowMultiple when its type is ENUM`.
+
+        Publish the draft with `POST /agent/{id}/branches/{branchId}/draft/publish` to make the changes live. The draft PUT alone does **not** affect running calls.
 
         Parameters
         ----------
@@ -899,8 +919,8 @@ class RawAgentVersioningBranchesClient:
         background_sound : typing.Optional[UpdateBranchDraftRequestBackgroundSound]
             Ambient background sound during calls.
 
-        timezone : typing.Optional[str]
-            IANA timezone identifier used for date/time interpretation in prompts and tool calls.
+        timezone : typing.Optional[UpdateBranchDraftRequestTimezone]
+            The agent's timezone, used for dates and times in prompts, tool calls and analytics. Send an object with a `label` and an `offset` in hours, for example `{"label": "(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi", "offset": 5.5}`. A plain string is refused with `Invalid config: timezone: Expected object, received string`.
 
         global_knowledge_base_id : typing.Optional[str]
             Knowledge base attached to the agent for retrieval-augmented responses.
@@ -922,7 +942,7 @@ class RawAgentVersioningBranchesClient:
             Language configuration. Same shape as `CreateAgentRequest.language`.
 
         default_variables : typing.Optional[typing.Dict[str, typing.Any]]
-            Default variables injected into prompts and tool calls.
+            Default variables injected into prompts and tool calls. Variables in the prompt aren't added automatically. To list a variable under **User defined** in the dashboard, include it here, with an empty string if it has no default value.
 
         pre_call_api : typing.Optional[typing.Dict[str, typing.Any]]
             Pre-call API webhook config. Same shape as `CreateAgentRequest.preCallAPI`.
@@ -937,7 +957,8 @@ class RawAgentVersioningBranchesClient:
 
         redaction_config : typing.Optional[typing.Dict[str, typing.Any]]
 
-        pronunciation_dicts : typing.Optional[typing.Dict[str, typing.Any]]
+        pronunciation_dicts : typing.Optional[typing.Sequence[UpdateBranchDraftRequestPronunciationDictsItem]]
+            Words the voice should say differently. Each entry is a `word` and its `pronunciation`.
 
         llm_idle_timeout_config : typing.Optional[typing.Dict[str, typing.Any]]
 
@@ -945,7 +966,12 @@ class RawAgentVersioningBranchesClient:
 
         call_disposition_config : typing.Optional[typing.Dict[str, typing.Any]]
 
-        speech_formatting : typing.Optional[typing.Dict[str, typing.Any]]
+        speech_formatting : typing.Optional[bool]
+            Turn speech formatting on or off for the agent's replies.
+
+        single_prompt_config : typing.Optional[SinglePromptConfig]
+
+        post_call_analytics_config : typing.Optional[PostCallAnalyticsConfig]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -965,7 +991,9 @@ class RawAgentVersioningBranchesClient:
                 "firstMessage": first_message,
                 "slmModel": slm_model,
                 "backgroundSound": background_sound,
-                "timezone": timezone,
+                "timezone": convert_and_respect_annotation_metadata(
+                    object_=timezone, annotation=UpdateBranchDraftRequestTimezone, direction="write"
+                ),
                 "globalKnowledgeBaseId": global_knowledge_base_id,
                 "muteUserUntilFirstBotResponse": mute_user_until_first_bot_response,
                 "allowInterruptions": allow_interruptions,
@@ -981,11 +1009,21 @@ class RawAgentVersioningBranchesClient:
                 "voiceMailDetectionConfig": voice_mail_detection_config,
                 "denoisingConfig": denoising_config,
                 "redactionConfig": redaction_config,
-                "pronunciationDicts": pronunciation_dicts,
+                "pronunciationDicts": convert_and_respect_annotation_metadata(
+                    object_=pronunciation_dicts,
+                    annotation=typing.Sequence[UpdateBranchDraftRequestPronunciationDictsItem],
+                    direction="write",
+                ),
                 "llmIdleTimeoutConfig": llm_idle_timeout_config,
                 "sessionTimeoutConfig": session_timeout_config,
                 "callDispositionConfig": call_disposition_config,
                 "speechFormatting": speech_formatting,
+                "singlePromptConfig": convert_and_respect_annotation_metadata(
+                    object_=single_prompt_config, annotation=SinglePromptConfig, direction="write"
+                ),
+                "postCallAnalyticsConfig": convert_and_respect_annotation_metadata(
+                    object_=post_call_analytics_config, annotation=PostCallAnalyticsConfig, direction="write"
+                ),
             },
             headers={
                 "content-type": "application/json",
@@ -2392,7 +2430,7 @@ class AsyncRawAgentVersioningBranchesClient:
         first_message: typing.Optional[str] = OMIT,
         slm_model: typing.Optional[UpdateBranchDraftRequestSlmModel] = OMIT,
         background_sound: typing.Optional[UpdateBranchDraftRequestBackgroundSound] = OMIT,
-        timezone: typing.Optional[str] = OMIT,
+        timezone: typing.Optional[UpdateBranchDraftRequestTimezone] = OMIT,
         global_knowledge_base_id: typing.Optional[str] = OMIT,
         mute_user_until_first_bot_response: typing.Optional[bool] = OMIT,
         allow_interruptions: typing.Optional[bool] = OMIT,
@@ -2408,15 +2446,30 @@ class AsyncRawAgentVersioningBranchesClient:
         voice_mail_detection_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         denoising_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         redaction_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        pronunciation_dicts: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        pronunciation_dicts: typing.Optional[typing.Sequence[UpdateBranchDraftRequestPronunciationDictsItem]] = OMIT,
         llm_idle_timeout_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         session_timeout_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         call_disposition_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
-        speech_formatting: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        speech_formatting: typing.Optional[bool] = OMIT,
+        single_prompt_config: typing.Optional[SinglePromptConfig] = OMIT,
+        post_call_analytics_config: typing.Optional[PostCallAnalyticsConfig] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateDraftAgentVersioningBranchesResponse]:
         """
         Upsert the open draft on this branch. If no draft is open, one is created automatically. The request body is an agent config partial in the same camelCase shape as `GET /agent/{id}` (`globalPrompt`, `firstMessage`, `synthesizer`, `language`, `voiceDetectionConfig`, `smartTurnConfig`, ...) and must contain at least one recognized field; the server merges it into the existing draft and returns the resulting draft as a revision-shaped snapshot.
+
+        **Send native JSON types, not stringified values.** Arrays (`language.supported: ["en"]`), booleans (`language.switching.isEnabled: false`), and objects (`timezone: {"label": "(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi", "offset": 5.5}`) must be sent as real JSON. Passing `"[\\"en\\"]"`, `"false"`, or `"Asia/Kolkata"` instead is refused with a Zod-style error naming the offending path and the received type (e.g. `Invalid config: language.supported: Expected array, received string`). This is the single most common integration bug on this endpoint.
+
+        **Post-call-analytics limits.** When the payload includes `postCallAnalyticsConfig.dispositionMetrics`, two aggregate limits are enforced with `400` errors:
+
+        - **Combined prompt length**. The total of every `dispositionMetricPrompt` across all metrics must be ≤ 50,000 characters. Error: `The combined disposition metric prompts can be at most 50000 characters.`
+        - **Enum-choice cap**. Each `dispositionMetricType: ENUM` metric may have at most 20 `choices`. Error: `Each enum metric can have at most 20 choices. Ones already over the limit can stay as they are, but can't grow any further. Remove the extra choices to save.`
+
+        Both limits are grandfathered: an agent already over either limit can still save as long as the change does not make it worse (the combined prompt length does not grow, and no over-limit enum grows or gains new choices). No cap on the number of metrics or on a single prompt's length.
+
+        `allowMultiple` is accepted only on `ENUM` metrics. Setting it on any other type returns `400` with `Disposition metric "<identifier>" may only set allowMultiple when its type is ENUM`.
+
+        Publish the draft with `POST /agent/{id}/branches/{branchId}/draft/publish` to make the changes live. The draft PUT alone does **not** affect running calls.
 
         Parameters
         ----------
@@ -2441,8 +2494,8 @@ class AsyncRawAgentVersioningBranchesClient:
         background_sound : typing.Optional[UpdateBranchDraftRequestBackgroundSound]
             Ambient background sound during calls.
 
-        timezone : typing.Optional[str]
-            IANA timezone identifier used for date/time interpretation in prompts and tool calls.
+        timezone : typing.Optional[UpdateBranchDraftRequestTimezone]
+            The agent's timezone, used for dates and times in prompts, tool calls and analytics. Send an object with a `label` and an `offset` in hours, for example `{"label": "(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi", "offset": 5.5}`. A plain string is refused with `Invalid config: timezone: Expected object, received string`.
 
         global_knowledge_base_id : typing.Optional[str]
             Knowledge base attached to the agent for retrieval-augmented responses.
@@ -2464,7 +2517,7 @@ class AsyncRawAgentVersioningBranchesClient:
             Language configuration. Same shape as `CreateAgentRequest.language`.
 
         default_variables : typing.Optional[typing.Dict[str, typing.Any]]
-            Default variables injected into prompts and tool calls.
+            Default variables injected into prompts and tool calls. Variables in the prompt aren't added automatically. To list a variable under **User defined** in the dashboard, include it here, with an empty string if it has no default value.
 
         pre_call_api : typing.Optional[typing.Dict[str, typing.Any]]
             Pre-call API webhook config. Same shape as `CreateAgentRequest.preCallAPI`.
@@ -2479,7 +2532,8 @@ class AsyncRawAgentVersioningBranchesClient:
 
         redaction_config : typing.Optional[typing.Dict[str, typing.Any]]
 
-        pronunciation_dicts : typing.Optional[typing.Dict[str, typing.Any]]
+        pronunciation_dicts : typing.Optional[typing.Sequence[UpdateBranchDraftRequestPronunciationDictsItem]]
+            Words the voice should say differently. Each entry is a `word` and its `pronunciation`.
 
         llm_idle_timeout_config : typing.Optional[typing.Dict[str, typing.Any]]
 
@@ -2487,7 +2541,12 @@ class AsyncRawAgentVersioningBranchesClient:
 
         call_disposition_config : typing.Optional[typing.Dict[str, typing.Any]]
 
-        speech_formatting : typing.Optional[typing.Dict[str, typing.Any]]
+        speech_formatting : typing.Optional[bool]
+            Turn speech formatting on or off for the agent's replies.
+
+        single_prompt_config : typing.Optional[SinglePromptConfig]
+
+        post_call_analytics_config : typing.Optional[PostCallAnalyticsConfig]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -2507,7 +2566,9 @@ class AsyncRawAgentVersioningBranchesClient:
                 "firstMessage": first_message,
                 "slmModel": slm_model,
                 "backgroundSound": background_sound,
-                "timezone": timezone,
+                "timezone": convert_and_respect_annotation_metadata(
+                    object_=timezone, annotation=UpdateBranchDraftRequestTimezone, direction="write"
+                ),
                 "globalKnowledgeBaseId": global_knowledge_base_id,
                 "muteUserUntilFirstBotResponse": mute_user_until_first_bot_response,
                 "allowInterruptions": allow_interruptions,
@@ -2523,11 +2584,21 @@ class AsyncRawAgentVersioningBranchesClient:
                 "voiceMailDetectionConfig": voice_mail_detection_config,
                 "denoisingConfig": denoising_config,
                 "redactionConfig": redaction_config,
-                "pronunciationDicts": pronunciation_dicts,
+                "pronunciationDicts": convert_and_respect_annotation_metadata(
+                    object_=pronunciation_dicts,
+                    annotation=typing.Sequence[UpdateBranchDraftRequestPronunciationDictsItem],
+                    direction="write",
+                ),
                 "llmIdleTimeoutConfig": llm_idle_timeout_config,
                 "sessionTimeoutConfig": session_timeout_config,
                 "callDispositionConfig": call_disposition_config,
                 "speechFormatting": speech_formatting,
+                "singlePromptConfig": convert_and_respect_annotation_metadata(
+                    object_=single_prompt_config, annotation=SinglePromptConfig, direction="write"
+                ),
+                "postCallAnalyticsConfig": convert_and_respect_annotation_metadata(
+                    object_=post_call_analytics_config, annotation=PostCallAnalyticsConfig, direction="write"
+                ),
             },
             headers={
                 "content-type": "application/json",

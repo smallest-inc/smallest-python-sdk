@@ -3,5 +3,5 @@
 import typing
 
 WebhookEventCallDataCallStatus = typing.Union[
-    typing.Literal["completed", "no_answer", "failed", "cancelled"], typing.Any
+    typing.Literal["completed", "no_answer", "failed", "cancelled", "blocked", "aborted"], typing.Any
 ]

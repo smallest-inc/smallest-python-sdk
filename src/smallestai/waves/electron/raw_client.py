@@ -13,15 +13,18 @@ from ...core.unchecked_base_model import construct_type
 from ..errors.bad_gateway_error import BadGatewayError
 from ..errors.bad_request_error import BadRequestError
 from ..errors.forbidden_error import ForbiddenError
+from ..errors.internal_server_error import InternalServerError
 from ..errors.service_unavailable_error import ServiceUnavailableError
 from ..errors.too_many_requests_error import TooManyRequestsError
 from ..errors.unauthorized_error import UnauthorizedError
 from ..types.chat_completion import ChatCompletion
 from ..types.electron_message import ElectronMessage
+from .types.chat_completion_request_model import ChatCompletionRequestModel
 from .types.chat_completion_request_response_format import ChatCompletionRequestResponseFormat
 from .types.chat_completion_request_stop import ChatCompletionRequestStop
 from .types.chat_completion_request_stream_options import ChatCompletionRequestStreamOptions
 from .types.chat_completion_request_tool_choice import ChatCompletionRequestToolChoice
+from .types.complete_electron_request_x_expire_content import CompleteElectronRequestXExpireContent
 from pydantic import ValidationError
 
 # this is used as the default value for optional parameters
@@ -35,8 +38,9 @@ class RawElectronClient:
     def complete(
         self,
         *,
-        model: str,
+        model: ChatCompletionRequestModel,
         messages: typing.Sequence[ElectronMessage],
+        expire_content: typing.Optional[CompleteElectronRequestXExpireContent] = None,
         temperature: typing.Optional[float] = OMIT,
         top_p: typing.Optional[float] = OMIT,
         max_tokens: typing.Optional[int] = OMIT,
@@ -53,6 +57,7 @@ class RawElectronClient:
         presence_penalty: typing.Optional[float] = OMIT,
         frequency_penalty: typing.Optional[float] = OMIT,
         user: typing.Optional[str] = OMIT,
+        prompt_cache_key: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ChatCompletion]:
         """
@@ -62,13 +67,14 @@ class RawElectronClient:
         
         Set `stream: true` to receive tokens via Server-Sent Events. With
         `stream_options: { include_usage: true }`, the final SSE chunk
-        carries the `usage` block so token accounting is exact even on
-        client disconnects.
+        carries the `usage` block. Add `continuous_usage_stats: true` to
+        get the counts so far on every chunk, which you still have if the
+        stream is cut short.
         
         Tool calling follows OpenAI's `tools` array convention. When you
         provide a voice-agent-style system prompt, Electron emits a short
         filler phrase in the assistant message `content` field alongside
-        `tool_calls` — see the [Tool Calling guide](/models/documentation/llm-electron/tool-function-calling)
+        `tool_calls` — see the [Tool Calling guide](/models/llm/tool-function-calling)
         for the voice-agent pattern.
         
         ## Examples
@@ -149,11 +155,22 @@ class RawElectronClient:
         
         Parameters
         ----------
-        model : str
-            Model ID. Currently only `"electron"`.
+        model : ChatCompletionRequestModel
+            Model ID. `electron-2.0` is served in the India region only. In the
+            USA region it returns `400` (`invalid_request_error`), and the
+            message lists the models that region serves. Send `electron-2.0`
+            requests to `api.india.smallest.ai` if you are outside India.
         
         messages : typing.Sequence[ElectronMessage]
             Chat history. Standard OpenAI message array.
+        
+        expire_content : typing.Optional[CompleteElectronRequestXExpireContent]
+            **Enterprise plans only.** Set to `true` to expire this request's
+            content. Prompts and completions are deleted within 7 days; the
+            usage record (token counts, model, latency) is kept. Omit the
+            header to keep content. On other plans the header is ignored and
+            the request is processed normally.
+            See [Zero Data Retention](/models/enterprise/zero-data-retention).
         
         temperature : typing.Optional[float]
             Sampling temperature.
@@ -163,11 +180,11 @@ class RawElectronClient:
         
         max_tokens : typing.Optional[int]
             Maximum output tokens. Combined input + output context ceiling
-            is 32,768.
+            is 49,152.
         
         stream : typing.Optional[bool]
             When true, response is `text/event-stream`. See the
-            [Streaming guide](/models/documentation/llm-electron/streaming).
+            [Streaming guide](/models/llm/streaming).
         
         stream_options : typing.Optional[ChatCompletionRequestStreamOptions]
         
@@ -177,7 +194,7 @@ class RawElectronClient:
             (`{type: "function", function: {name, description, parameters}}`)
             is the recommended form and is what the examples below use.
             The wire schema is permissive (`array<object>`) — any tools payload
-            the upstream accepts will work. See [Tool Calling](/models/documentation/llm-electron/tool-function-calling)
+            the upstream accepts will work. See [Tool Calling](/models/llm/tool-function-calling)
             for details.
         
         tool_choice : typing.Optional[ChatCompletionRequestToolChoice]
@@ -202,6 +219,13 @@ class RawElectronClient:
         
         user : typing.Optional[str]
             Opaque end-user identifier. Not interpreted by Electron.
+        
+        prompt_cache_key : typing.Optional[str]
+            Groups the requests of one conversation so every turn reuses the
+            cache. Create a new key (for example a UUID) when a conversation
+            starts, send it on every turn, and never share it between
+            conversations. Affects speed only, never the reply. See
+            [Optimizing Latency](/models/llm/optimizing-latency).
         
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -248,9 +272,11 @@ class RawElectronClient:
                 "presence_penalty": presence_penalty,
                 "frequency_penalty": frequency_penalty,
                 "user": user,
+                "prompt_cache_key": prompt_cache_key,
             },
             headers={
                 "content-type": "application/json",
+                "x-expire-content": str(expire_content) if expire_content is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -309,6 +335,17 @@ class RawElectronClient:
                         ),
                     ),
                 )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 502:
                 raise BadGatewayError(
                     headers=dict(_response.headers),
@@ -348,8 +385,9 @@ class AsyncRawElectronClient:
     async def complete(
         self,
         *,
-        model: str,
+        model: ChatCompletionRequestModel,
         messages: typing.Sequence[ElectronMessage],
+        expire_content: typing.Optional[CompleteElectronRequestXExpireContent] = None,
         temperature: typing.Optional[float] = OMIT,
         top_p: typing.Optional[float] = OMIT,
         max_tokens: typing.Optional[int] = OMIT,
@@ -366,6 +404,7 @@ class AsyncRawElectronClient:
         presence_penalty: typing.Optional[float] = OMIT,
         frequency_penalty: typing.Optional[float] = OMIT,
         user: typing.Optional[str] = OMIT,
+        prompt_cache_key: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ChatCompletion]:
         """
@@ -375,13 +414,14 @@ class AsyncRawElectronClient:
         
         Set `stream: true` to receive tokens via Server-Sent Events. With
         `stream_options: { include_usage: true }`, the final SSE chunk
-        carries the `usage` block so token accounting is exact even on
-        client disconnects.
+        carries the `usage` block. Add `continuous_usage_stats: true` to
+        get the counts so far on every chunk, which you still have if the
+        stream is cut short.
         
         Tool calling follows OpenAI's `tools` array convention. When you
         provide a voice-agent-style system prompt, Electron emits a short
         filler phrase in the assistant message `content` field alongside
-        `tool_calls` — see the [Tool Calling guide](/models/documentation/llm-electron/tool-function-calling)
+        `tool_calls` — see the [Tool Calling guide](/models/llm/tool-function-calling)
         for the voice-agent pattern.
         
         ## Examples
@@ -462,11 +502,22 @@ class AsyncRawElectronClient:
         
         Parameters
         ----------
-        model : str
-            Model ID. Currently only `"electron"`.
+        model : ChatCompletionRequestModel
+            Model ID. `electron-2.0` is served in the India region only. In the
+            USA region it returns `400` (`invalid_request_error`), and the
+            message lists the models that region serves. Send `electron-2.0`
+            requests to `api.india.smallest.ai` if you are outside India.
         
         messages : typing.Sequence[ElectronMessage]
             Chat history. Standard OpenAI message array.
+        
+        expire_content : typing.Optional[CompleteElectronRequestXExpireContent]
+            **Enterprise plans only.** Set to `true` to expire this request's
+            content. Prompts and completions are deleted within 7 days; the
+            usage record (token counts, model, latency) is kept. Omit the
+            header to keep content. On other plans the header is ignored and
+            the request is processed normally.
+            See [Zero Data Retention](/models/enterprise/zero-data-retention).
         
         temperature : typing.Optional[float]
             Sampling temperature.
@@ -476,11 +527,11 @@ class AsyncRawElectronClient:
         
         max_tokens : typing.Optional[int]
             Maximum output tokens. Combined input + output context ceiling
-            is 32,768.
+            is 49,152.
         
         stream : typing.Optional[bool]
             When true, response is `text/event-stream`. See the
-            [Streaming guide](/models/documentation/llm-electron/streaming).
+            [Streaming guide](/models/llm/streaming).
         
         stream_options : typing.Optional[ChatCompletionRequestStreamOptions]
         
@@ -490,7 +541,7 @@ class AsyncRawElectronClient:
             (`{type: "function", function: {name, description, parameters}}`)
             is the recommended form and is what the examples below use.
             The wire schema is permissive (`array<object>`) — any tools payload
-            the upstream accepts will work. See [Tool Calling](/models/documentation/llm-electron/tool-function-calling)
+            the upstream accepts will work. See [Tool Calling](/models/llm/tool-function-calling)
             for details.
         
         tool_choice : typing.Optional[ChatCompletionRequestToolChoice]
@@ -515,6 +566,13 @@ class AsyncRawElectronClient:
         
         user : typing.Optional[str]
             Opaque end-user identifier. Not interpreted by Electron.
+        
+        prompt_cache_key : typing.Optional[str]
+            Groups the requests of one conversation so every turn reuses the
+            cache. Create a new key (for example a UUID) when a conversation
+            starts, send it on every turn, and never share it between
+            conversations. Affects speed only, never the reply. See
+            [Optimizing Latency](/models/llm/optimizing-latency).
         
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -561,9 +619,11 @@ class AsyncRawElectronClient:
                 "presence_penalty": presence_penalty,
                 "frequency_penalty": frequency_penalty,
                 "user": user,
+                "prompt_cache_key": prompt_cache_key,
             },
             headers={
                 "content-type": "application/json",
+                "x-expire-content": str(expire_content) if expire_content is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -613,6 +673,17 @@ class AsyncRawElectronClient:
                 )
             if _response.status_code == 429:
                 raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,

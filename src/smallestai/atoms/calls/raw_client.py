@@ -24,6 +24,7 @@ from .types.list_calls_request_sort_by import ListCallsRequestSortBy
 from .types.list_calls_request_sort_order import ListCallsRequestSortOrder
 from .types.list_calls_response import ListCallsResponse
 from .types.search_calls_response import SearchCallsResponse
+from .types.start_outbound_call_calls_request_priority import StartOutboundCallCallsRequestPriority
 from .types.start_outbound_call_calls_request_variables_value import StartOutboundCallCallsRequestVariablesValue
 from .types.start_outbound_call_calls_request_x_test_call import StartOutboundCallCallsRequestXTestCall
 from .types.start_outbound_call_calls_response import StartOutboundCallCallsResponse
@@ -60,6 +61,14 @@ class RawCallsClient:
         """
         Retrieve paginated conversation logs with support for various filters. Returns call logs for agents belonging to the authenticated user's organization.
 
+        **To discover new inbound calls, use webhooks instead of polling this endpoint.** Subscribe an agent to the `pre-conversation` webhook event: it fires the moment an inbound call connects and delivers `callId`, `fromPhone`, and `toPhone`, so you get every new call in real time with no polling load. See the [Webhooks guide](/voice-agents/platform/features/webhooks). Poll this endpoint only for backfill or reconciliation.
+
+        **If you do poll, use the default sort.** The default query (no `sortBy`) sorts by `updatedAt` descending and is index-backed, so it stays fast even on large accounts. Request the first page and keep the list small: `page=1&limit=N` (optionally `callTypes=telephony_inbound` for inbound only). This returns in well under a second. To detect new calls between polls, track the conversation IDs you have already seen rather than a single timestamp, since the default order is `updatedAt` (a recently-updated older call can move to the top).
+
+        **Avoid `sortBy=createdAt`, `dateFrom`, and `dateTo` on large accounts.** These sort or range-filter on `createdAt`, which is not index-backed for the organization-wide query and forces a full scan of your conversation history. On accounts with a large history this can exceed the gateway timeout and return a 504. Prefer the default `updatedAt` sort above.
+
+        `agentIds` and `campaignIds` accept comma-separated IDs and narrow the result set, but do not pair them with `sortBy=createdAt` or `dateFrom` on large accounts (the `createdAt` sort/filter is the slow part, not the number of agents).
+
         Parameters
         ----------
         page : typing.Optional[int]
@@ -82,7 +91,7 @@ class RawCallsClient:
 
         status_filter : typing.Optional[str]
             Comma-separated list of call statuses to filter by.
-            Available statuses: pending, in_progress, in_queue, processing, active, completed, failed, no_answer, cancelled
+            Available statuses: pending, in_progress, in_queue, processing, active, completed, failed, no_answer, cancelled, aborted
 
         disconnect_reason_filter : typing.Optional[str]
             Comma-separated list of disconnect reasons to filter by.
@@ -382,10 +391,12 @@ class RawCallsClient:
         phone_number: str,
         test_call: typing.Optional[StartOutboundCallCallsRequestXTestCall] = None,
         variables: typing.Optional[typing.Dict[str, StartOutboundCallCallsRequestVariablesValue]] = OMIT,
+        from_number: typing.Optional[str] = OMIT,
         from_product_id: typing.Optional[str] = OMIT,
         version_id: typing.Optional[str] = OMIT,
         operator_id: typing.Optional[str] = OMIT,
         operator_data: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        priority: typing.Optional[StartOutboundCallCallsRequestPriority] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[StartOutboundCallCallsResponse]:
         """
@@ -393,16 +404,25 @@ class RawCallsClient:
 
         ## Caller-ID resolution
 
-        When `fromProductId` is omitted **and** the agent has no telephony
-        product attached, the call dispatches from a Smallest-managed Plivo
-        trunk using a default caller-ID number (chosen by destination
-        country). The call still places and the response is still
-        `200 + conversationId`, but the recipient sees the default Smallest
-        number rather than your own. For production traffic, either:
+        Every call names the number it dials from:
 
-        - pass `fromProductId` explicitly (look up your owned numbers via
-          `GET /product/phone-numbers`), or
-        - attach a phone-number product to the agent.
+        1. `fromNumber` present: resolved against the numbers your organization owns
+           (rented numbers and outbound SIP trunk caller IDs). Must match **exactly** as
+           stored, E.164 with the leading `+` and no spaces (`+14155552671`). An unowned
+           or unmatched number returns `400` ("... is not one of your outbound numbers").
+        2. `fromNumber` omitted (**deprecated fallback**): the call dials from the
+           agent's attached caller IDs (see `POST /agent/{agentId}/caller-ids`), first
+           attached wins. This fallback is the compatibility bridge and sunsets with the
+           migration window, after which `fromNumber` is required; calls that used it
+           respond with a `Deprecation: true` header so you can find them in your logs.
+           With no caller IDs attached, the call is refused with `400` ("No caller ID
+           for this call — pass a number to dial from, or attach a caller ID to the
+           agent"). Calls to numbers on the Do Not Call list are refused with `403`
+           ("Call blocked: number is on Do Not Call list").
+
+        There is no silent fallback to a platform-owned number (dashboard test calls are
+        the only exception). `fromProductId` is still accepted as a legacy alias and is
+        resolved to its phone number first.
 
         ## Resolved-config check
 
@@ -421,10 +441,14 @@ class RawCallsClient:
         - Invalid `agentId` format (`"Invalid agent id"`)
         - Invalid `phoneNumber` format (`"Invalid phone number"`)
         - Invalid `fromProductId` format (`"Invalid product id"`)
+        - `fromNumber` that is not one of your rented numbers or outbound-trunk caller IDs (`"...is not one of your outbound numbers"`)
+        - `fromProductId` that does not resolve to an active number in your organization (`"Phone number not found or not active for your organization"`)
+        - No number to dial from: `fromNumber` omitted and the agent has no caller ID attached (`"No caller ID for this call — pass a number to dial from, or attach a caller ID to the agent"`)
         - Agent not found or not in the caller's org (`"Agent not found"`)
         - Agent is archived (`"Agent is archived and cannot initiate calls"`)
         - `workflow_graph` agent has no workflow configured (`"Workflow not found"`)
         - Workflow has validation errors (`"Invalid workflow, please fix the errors..."`)
+        - `priority` is not `normal` or `urgent` (`"priority must be one of: normal, urgent"`)
 
         **403** is returned for `workflow_graph` agents when the org lacks conversational agents access.
 
@@ -434,7 +458,7 @@ class RawCallsClient:
         Parameters
         ----------
         agent_id : str
-            MongoDB ObjectId of the agent initiating the conversation
+            24-character hex id of the agent initiating the conversation
 
         phone_number : str
             The E.164 phone number to call
@@ -446,8 +470,14 @@ class RawCallsClient:
             Variables to inject into the agent's prompt at call time.
             Values must be string, number, or boolean — nested objects are not supported.
 
+        from_number : typing.Optional[str]
+            The caller ID to dial from, E.164 with the leading `+`, matched exactly
+            against your rented numbers and outbound SIP trunk caller IDs (no
+            normalization is applied; `+1 415 555 2671` or `14155552671` will not
+            resolve). See "Caller-ID resolution" above for what happens when omitted.
+
         from_product_id : typing.Optional[str]
-            ID of the telephony product (phone number) to call from. Get this from `GET /product/phone-numbers`.
+            Legacy alias for `fromNumber`. The ID of a telephony product (phone number) to call from, resolved to its number before dialing. Prefer `fromNumber`.
 
         version_id : typing.Optional[str]
             ID of a specific published agent version to use for this call.
@@ -460,6 +490,15 @@ class RawCallsClient:
 
         operator_data : typing.Optional[typing.Dict[str, typing.Any]]
             Arbitrary data passed to the operator (e.g. `userId`, `journeyId` for WebEngage).
+
+        priority : typing.Optional[StartOutboundCallCallsRequestPriority]
+            Where the call joins your organization's call queue. Omit it, or pass `normal`,
+            for the existing behaviour.
+
+            An `urgent` call is placed ahead of every `normal` call your organization has
+            queued and starts as soon as one of your concurrency slots is free. It does not
+            raise your concurrency limit or skip any other check, and it never affects other
+            organizations' calls. Any other value returns `400`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -481,10 +520,12 @@ class RawCallsClient:
                     annotation=typing.Dict[str, StartOutboundCallCallsRequestVariablesValue],
                     direction="write",
                 ),
+                "fromNumber": from_number,
                 "fromProductId": from_product_id,
                 "versionId": version_id,
                 "operatorId": operator_id,
                 "operatorData": operator_data,
+                "priority": priority,
             },
             headers={
                 "content-type": "application/json",
@@ -584,6 +625,14 @@ class AsyncRawCallsClient:
         """
         Retrieve paginated conversation logs with support for various filters. Returns call logs for agents belonging to the authenticated user's organization.
 
+        **To discover new inbound calls, use webhooks instead of polling this endpoint.** Subscribe an agent to the `pre-conversation` webhook event: it fires the moment an inbound call connects and delivers `callId`, `fromPhone`, and `toPhone`, so you get every new call in real time with no polling load. See the [Webhooks guide](/voice-agents/platform/features/webhooks). Poll this endpoint only for backfill or reconciliation.
+
+        **If you do poll, use the default sort.** The default query (no `sortBy`) sorts by `updatedAt` descending and is index-backed, so it stays fast even on large accounts. Request the first page and keep the list small: `page=1&limit=N` (optionally `callTypes=telephony_inbound` for inbound only). This returns in well under a second. To detect new calls between polls, track the conversation IDs you have already seen rather than a single timestamp, since the default order is `updatedAt` (a recently-updated older call can move to the top).
+
+        **Avoid `sortBy=createdAt`, `dateFrom`, and `dateTo` on large accounts.** These sort or range-filter on `createdAt`, which is not index-backed for the organization-wide query and forces a full scan of your conversation history. On accounts with a large history this can exceed the gateway timeout and return a 504. Prefer the default `updatedAt` sort above.
+
+        `agentIds` and `campaignIds` accept comma-separated IDs and narrow the result set, but do not pair them with `sortBy=createdAt` or `dateFrom` on large accounts (the `createdAt` sort/filter is the slow part, not the number of agents).
+
         Parameters
         ----------
         page : typing.Optional[int]
@@ -606,7 +655,7 @@ class AsyncRawCallsClient:
 
         status_filter : typing.Optional[str]
             Comma-separated list of call statuses to filter by.
-            Available statuses: pending, in_progress, in_queue, processing, active, completed, failed, no_answer, cancelled
+            Available statuses: pending, in_progress, in_queue, processing, active, completed, failed, no_answer, cancelled, aborted
 
         disconnect_reason_filter : typing.Optional[str]
             Comma-separated list of disconnect reasons to filter by.
@@ -906,10 +955,12 @@ class AsyncRawCallsClient:
         phone_number: str,
         test_call: typing.Optional[StartOutboundCallCallsRequestXTestCall] = None,
         variables: typing.Optional[typing.Dict[str, StartOutboundCallCallsRequestVariablesValue]] = OMIT,
+        from_number: typing.Optional[str] = OMIT,
         from_product_id: typing.Optional[str] = OMIT,
         version_id: typing.Optional[str] = OMIT,
         operator_id: typing.Optional[str] = OMIT,
         operator_data: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        priority: typing.Optional[StartOutboundCallCallsRequestPriority] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[StartOutboundCallCallsResponse]:
         """
@@ -917,16 +968,25 @@ class AsyncRawCallsClient:
 
         ## Caller-ID resolution
 
-        When `fromProductId` is omitted **and** the agent has no telephony
-        product attached, the call dispatches from a Smallest-managed Plivo
-        trunk using a default caller-ID number (chosen by destination
-        country). The call still places and the response is still
-        `200 + conversationId`, but the recipient sees the default Smallest
-        number rather than your own. For production traffic, either:
+        Every call names the number it dials from:
 
-        - pass `fromProductId` explicitly (look up your owned numbers via
-          `GET /product/phone-numbers`), or
-        - attach a phone-number product to the agent.
+        1. `fromNumber` present: resolved against the numbers your organization owns
+           (rented numbers and outbound SIP trunk caller IDs). Must match **exactly** as
+           stored, E.164 with the leading `+` and no spaces (`+14155552671`). An unowned
+           or unmatched number returns `400` ("... is not one of your outbound numbers").
+        2. `fromNumber` omitted (**deprecated fallback**): the call dials from the
+           agent's attached caller IDs (see `POST /agent/{agentId}/caller-ids`), first
+           attached wins. This fallback is the compatibility bridge and sunsets with the
+           migration window, after which `fromNumber` is required; calls that used it
+           respond with a `Deprecation: true` header so you can find them in your logs.
+           With no caller IDs attached, the call is refused with `400` ("No caller ID
+           for this call — pass a number to dial from, or attach a caller ID to the
+           agent"). Calls to numbers on the Do Not Call list are refused with `403`
+           ("Call blocked: number is on Do Not Call list").
+
+        There is no silent fallback to a platform-owned number (dashboard test calls are
+        the only exception). `fromProductId` is still accepted as a legacy alias and is
+        resolved to its phone number first.
 
         ## Resolved-config check
 
@@ -945,10 +1005,14 @@ class AsyncRawCallsClient:
         - Invalid `agentId` format (`"Invalid agent id"`)
         - Invalid `phoneNumber` format (`"Invalid phone number"`)
         - Invalid `fromProductId` format (`"Invalid product id"`)
+        - `fromNumber` that is not one of your rented numbers or outbound-trunk caller IDs (`"...is not one of your outbound numbers"`)
+        - `fromProductId` that does not resolve to an active number in your organization (`"Phone number not found or not active for your organization"`)
+        - No number to dial from: `fromNumber` omitted and the agent has no caller ID attached (`"No caller ID for this call — pass a number to dial from, or attach a caller ID to the agent"`)
         - Agent not found or not in the caller's org (`"Agent not found"`)
         - Agent is archived (`"Agent is archived and cannot initiate calls"`)
         - `workflow_graph` agent has no workflow configured (`"Workflow not found"`)
         - Workflow has validation errors (`"Invalid workflow, please fix the errors..."`)
+        - `priority` is not `normal` or `urgent` (`"priority must be one of: normal, urgent"`)
 
         **403** is returned for `workflow_graph` agents when the org lacks conversational agents access.
 
@@ -958,7 +1022,7 @@ class AsyncRawCallsClient:
         Parameters
         ----------
         agent_id : str
-            MongoDB ObjectId of the agent initiating the conversation
+            24-character hex id of the agent initiating the conversation
 
         phone_number : str
             The E.164 phone number to call
@@ -970,8 +1034,14 @@ class AsyncRawCallsClient:
             Variables to inject into the agent's prompt at call time.
             Values must be string, number, or boolean — nested objects are not supported.
 
+        from_number : typing.Optional[str]
+            The caller ID to dial from, E.164 with the leading `+`, matched exactly
+            against your rented numbers and outbound SIP trunk caller IDs (no
+            normalization is applied; `+1 415 555 2671` or `14155552671` will not
+            resolve). See "Caller-ID resolution" above for what happens when omitted.
+
         from_product_id : typing.Optional[str]
-            ID of the telephony product (phone number) to call from. Get this from `GET /product/phone-numbers`.
+            Legacy alias for `fromNumber`. The ID of a telephony product (phone number) to call from, resolved to its number before dialing. Prefer `fromNumber`.
 
         version_id : typing.Optional[str]
             ID of a specific published agent version to use for this call.
@@ -984,6 +1054,15 @@ class AsyncRawCallsClient:
 
         operator_data : typing.Optional[typing.Dict[str, typing.Any]]
             Arbitrary data passed to the operator (e.g. `userId`, `journeyId` for WebEngage).
+
+        priority : typing.Optional[StartOutboundCallCallsRequestPriority]
+            Where the call joins your organization's call queue. Omit it, or pass `normal`,
+            for the existing behaviour.
+
+            An `urgent` call is placed ahead of every `normal` call your organization has
+            queued and starts as soon as one of your concurrency slots is free. It does not
+            raise your concurrency limit or skip any other check, and it never affects other
+            organizations' calls. Any other value returns `400`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1005,10 +1084,12 @@ class AsyncRawCallsClient:
                     annotation=typing.Dict[str, StartOutboundCallCallsRequestVariablesValue],
                     direction="write",
                 ),
+                "fromNumber": from_number,
                 "fromProductId": from_product_id,
                 "versionId": version_id,
                 "operatorId": operator_id,
                 "operatorData": operator_data,
+                "priority": priority,
             },
             headers={
                 "content-type": "application/json",

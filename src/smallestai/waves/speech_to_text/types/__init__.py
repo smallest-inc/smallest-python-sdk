@@ -10,6 +10,15 @@ if typing.TYPE_CHECKING:
     from .close_stream_type import CloseStreamType
     from .finalize_signal import FinalizeSignal
     from .finalize_signal_type import FinalizeSignalType
+    from .keep_alive_signal import KeepAliveSignal
+    from .keep_alive_signal_type import KeepAliveSignalType
+    from .pong_event import PongEvent
+    from .pong_event_type import PongEventType
+    from .speech_ended_event import SpeechEndedEvent
+    from .speech_ended_event_type import SpeechEndedEventType
+    from .speech_started_event import SpeechStartedEvent
+    from .speech_started_event_type import SpeechStartedEventType
+    from .transcribe_request_diarize import TranscribeRequestDiarize
     from .transcribe_request_emotion_detection import TranscribeRequestEmotionDetection
     from .transcribe_request_gender_detection import TranscribeRequestGenderDetection
     from .transcribe_request_language import TranscribeRequestLanguage
@@ -17,10 +26,18 @@ if typing.TYPE_CHECKING:
     from .transcribe_request_redact_pci import TranscribeRequestRedactPci
     from .transcribe_request_redact_pii import TranscribeRequestRedactPii
     from .transcribe_request_webhook_method import TranscribeRequestWebhookMethod
+    from .transcribe_request_word_timestamps import TranscribeRequestWordTimestamps
+    from .transcribe_request_x_expire_content import TranscribeRequestXExpireContent
     from .transcribe_response import TranscribeResponse
     from .transcription_error_event import TranscriptionErrorEvent
     from .transcription_error_event_type import TranscriptionErrorEventType
     from .transcription_event import TranscriptionEvent
+    from .transcription_event_emotion import TranscriptionEventEmotion
+    from .transcription_event_emotion_label import TranscriptionEventEmotionLabel
+    from .transcription_event_emotion_scores import TranscriptionEventEmotionScores
+    from .transcription_event_gender import TranscriptionEventGender
+    from .transcription_event_gender_label import TranscriptionEventGenderLabel
+    from .transcription_event_gender_scores import TranscriptionEventGenderScores
     from .transcription_event_type import TranscriptionEventType
     from .transcription_event_utterances_item import TranscriptionEventUtterancesItem
     from .transcription_event_words_item import TranscriptionEventWordsItem
@@ -29,6 +46,15 @@ _dynamic_imports: typing.Dict[str, str] = {
     "CloseStreamType": ".close_stream_type",
     "FinalizeSignal": ".finalize_signal",
     "FinalizeSignalType": ".finalize_signal_type",
+    "KeepAliveSignal": ".keep_alive_signal",
+    "KeepAliveSignalType": ".keep_alive_signal_type",
+    "PongEvent": ".pong_event",
+    "PongEventType": ".pong_event_type",
+    "SpeechEndedEvent": ".speech_ended_event",
+    "SpeechEndedEventType": ".speech_ended_event_type",
+    "SpeechStartedEvent": ".speech_started_event",
+    "SpeechStartedEventType": ".speech_started_event_type",
+    "TranscribeRequestDiarize": ".transcribe_request_diarize",
     "TranscribeRequestEmotionDetection": ".transcribe_request_emotion_detection",
     "TranscribeRequestGenderDetection": ".transcribe_request_gender_detection",
     "TranscribeRequestLanguage": ".transcribe_request_language",
@@ -36,10 +62,18 @@ _dynamic_imports: typing.Dict[str, str] = {
     "TranscribeRequestRedactPci": ".transcribe_request_redact_pci",
     "TranscribeRequestRedactPii": ".transcribe_request_redact_pii",
     "TranscribeRequestWebhookMethod": ".transcribe_request_webhook_method",
+    "TranscribeRequestWordTimestamps": ".transcribe_request_word_timestamps",
+    "TranscribeRequestXExpireContent": ".transcribe_request_x_expire_content",
     "TranscribeResponse": ".transcribe_response",
     "TranscriptionErrorEvent": ".transcription_error_event",
     "TranscriptionErrorEventType": ".transcription_error_event_type",
     "TranscriptionEvent": ".transcription_event",
+    "TranscriptionEventEmotion": ".transcription_event_emotion",
+    "TranscriptionEventEmotionLabel": ".transcription_event_emotion_label",
+    "TranscriptionEventEmotionScores": ".transcription_event_emotion_scores",
+    "TranscriptionEventGender": ".transcription_event_gender",
+    "TranscriptionEventGenderLabel": ".transcription_event_gender_label",
+    "TranscriptionEventGenderScores": ".transcription_event_gender_scores",
     "TranscriptionEventType": ".transcription_event_type",
     "TranscriptionEventUtterancesItem": ".transcription_event_utterances_item",
     "TranscriptionEventWordsItem": ".transcription_event_words_item",
@@ -72,6 +106,15 @@ __all__ = [
     "CloseStreamType",
     "FinalizeSignal",
     "FinalizeSignalType",
+    "KeepAliveSignal",
+    "KeepAliveSignalType",
+    "PongEvent",
+    "PongEventType",
+    "SpeechEndedEvent",
+    "SpeechEndedEventType",
+    "SpeechStartedEvent",
+    "SpeechStartedEventType",
+    "TranscribeRequestDiarize",
     "TranscribeRequestEmotionDetection",
     "TranscribeRequestGenderDetection",
     "TranscribeRequestLanguage",
@@ -79,10 +122,18 @@ __all__ = [
     "TranscribeRequestRedactPci",
     "TranscribeRequestRedactPii",
     "TranscribeRequestWebhookMethod",
+    "TranscribeRequestWordTimestamps",
+    "TranscribeRequestXExpireContent",
     "TranscribeResponse",
     "TranscriptionErrorEvent",
     "TranscriptionErrorEventType",
     "TranscriptionEvent",
+    "TranscriptionEventEmotion",
+    "TranscriptionEventEmotionLabel",
+    "TranscriptionEventEmotionScores",
+    "TranscriptionEventGender",
+    "TranscriptionEventGenderLabel",
+    "TranscriptionEventGenderScores",
     "TranscriptionEventType",
     "TranscriptionEventUtterancesItem",
     "TranscriptionEventWordsItem",

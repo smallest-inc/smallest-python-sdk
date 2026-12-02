@@ -7,6 +7,7 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .types import (
+        ChatCompletionRequestModel,
         ChatCompletionRequestResponseFormat,
         ChatCompletionRequestResponseFormatType,
         ChatCompletionRequestStop,
@@ -16,8 +17,10 @@ if typing.TYPE_CHECKING:
         ChatCompletionRequestToolChoiceFunctionFunction,
         ChatCompletionRequestToolChoiceFunctionType,
         ChatCompletionRequestToolChoiceZero,
+        CompleteElectronRequestXExpireContent,
     )
 _dynamic_imports: typing.Dict[str, str] = {
+    "ChatCompletionRequestModel": ".types",
     "ChatCompletionRequestResponseFormat": ".types",
     "ChatCompletionRequestResponseFormatType": ".types",
     "ChatCompletionRequestStop": ".types",
@@ -27,6 +30,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ChatCompletionRequestToolChoiceFunctionFunction": ".types",
     "ChatCompletionRequestToolChoiceFunctionType": ".types",
     "ChatCompletionRequestToolChoiceZero": ".types",
+    "CompleteElectronRequestXExpireContent": ".types",
 }
 
 
@@ -52,6 +56,7 @@ def __dir__():
 
 
 __all__ = [
+    "ChatCompletionRequestModel",
     "ChatCompletionRequestResponseFormat",
     "ChatCompletionRequestResponseFormatType",
     "ChatCompletionRequestStop",
@@ -61,4 +66,5 @@ __all__ = [
     "ChatCompletionRequestToolChoiceFunctionFunction",
     "ChatCompletionRequestToolChoiceFunctionType",
     "ChatCompletionRequestToolChoiceZero",
+    "CompleteElectronRequestXExpireContent",
 ]
