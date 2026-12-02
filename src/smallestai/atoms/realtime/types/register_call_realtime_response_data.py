@@ -34,14 +34,14 @@ class RegisterCallRealtimeResponseData(UncheckedBaseModel):
 
     input_audio_format: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Audio encoding the server expects for inbound (caller) audio frames on the
-    WebSocket, e.g. `pcm_s16le`.
+    Audio encoding the server expects for inbound audio sent on the WebSocket
+    (`input_audio_buffer.append`), as an `<encoding>_<rate>` token, e.g. `pcm_24000`.
     """
 
     output_audio_format: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Audio encoding the server emits for outbound (agent) audio frames on the
-    WebSocket, e.g. `pcm_s16le`.
+    Audio encoding the server emits for outbound agent audio (`output_audio.delta`),
+    as an `<encoding>_<rate>` token, e.g. `pcm_24000`.
     """
 
     if IS_PYDANTIC_V2:
