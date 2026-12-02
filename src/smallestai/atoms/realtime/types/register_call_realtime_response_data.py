@@ -32,6 +32,18 @@ class RegisterCallRealtimeResponseData(UncheckedBaseModel):
     back in the WebSocket `session.created` event.
     """
 
+    input_audio_format: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Audio encoding the server expects for inbound (caller) audio frames on the
+    WebSocket, e.g. `pcm_s16le`.
+    """
+
+    output_audio_format: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Audio encoding the server emits for outbound (agent) audio frames on the
+    WebSocket, e.g. `pcm_s16le`.
+    """
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

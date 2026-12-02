@@ -37,3 +37,20 @@ def test_websocket_url_is_a_declared_optional_response_field():
         fields = RegisterCallRealtimeResponseData.__fields__
     assert "websocket_url" in fields
     assert RegisterCallRealtimeResponseData().websocket_url is None
+
+
+def test_audio_format_fields_are_declared_and_optional():
+    # The server returns input_audio_format / output_audio_format; type them instead of
+    # relying on extra="allow" so users get them typed. Older servers omit them (None).
+    fields = getattr(RegisterCallRealtimeResponseData, "model_fields", None)
+    if fields is None:
+        fields = RegisterCallRealtimeResponseData.__fields__
+    assert "input_audio_format" in fields
+    assert "output_audio_format" in fields
+    parsed = RegisterCallRealtimeResponseData.model_validate(
+        {"access_token": "wct_x", "input_audio_format": "pcm_s16le", "output_audio_format": "pcm_s16le"}
+    )
+    assert parsed.input_audio_format == "pcm_s16le"
+    assert parsed.output_audio_format == "pcm_s16le"
+    # Omitted by an older server: defaults to None, no break.
+    assert RegisterCallRealtimeResponseData().input_audio_format is None
