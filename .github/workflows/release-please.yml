@@ -1,0 +1,22 @@
+name: release-please
+on:
+  push:
+    branches: [main]
+
+# release-please maintains a standing "release PR" that bumps the [tool.poetry]
+# version in pyproject.toml and writes changelog.md from the conventional-commit
+# titles merged since the last release. Merging that PR tags vX.Y.Z and cuts a
+# GitHub release; the `publish` job in ci.yml then builds + uploads to PyPI on the
+# `release: published` event. One owner for version + changelog + tag; no manual
+# changelog edits (which is what let 5.15.0's changelog miss entries).
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
