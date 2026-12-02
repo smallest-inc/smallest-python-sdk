@@ -9,6 +9,7 @@ from .raw_client import AsyncRawAtomsClient, RawAtomsClient
 
 if typing.TYPE_CHECKING:
     from .account.client import AccountClient, AsyncAccountClient
+    from .agent_telephony.client import AgentTelephonyClient, AsyncAgentTelephonyClient
     from .agent_templates.client import AgentTemplatesClient, AsyncAgentTemplatesClient
     from .agent_versioning_branches.client import AgentVersioningBranchesClient, AsyncAgentVersioningBranchesClient
     from .agent_versioning_drafts.client import AgentVersioningDraftsClient, AsyncAgentVersioningDraftsClient
@@ -35,6 +36,10 @@ if typing.TYPE_CHECKING:
     from .phone_numbers.client import AsyncPhoneNumbersClient, PhoneNumbersClient
     from .prompt_scoring.client import AsyncPromptScoringClient, PromptScoringClient
     from .realtime.client import AsyncRealtimeClient, RealtimeClient
+    from .recordings.client import AsyncRecordingsClient, RecordingsClient
+    from .secrets.client import AsyncSecretsClient, SecretsClient
+    from .sip_trunks.client import AsyncSipTrunksClient, SipTrunksClient
+    from .tools.client import AsyncToolsClient, ToolsClient
     from .user.client import AsyncUserClient, UserClient
     from .web_call.client import AsyncWebCallClient, WebCallClient
     from .webhooks.client import AsyncWebhooksClient, WebhooksClient
@@ -71,6 +76,11 @@ class AtomsClient:
         self._billing: typing.Optional[BillingClient] = None
         self._account: typing.Optional[AccountClient] = None
         self._web_call: typing.Optional[WebCallClient] = None
+        self._agent_telephony: typing.Optional[AgentTelephonyClient] = None
+        self._recordings: typing.Optional[RecordingsClient] = None
+        self._sip_trunks: typing.Optional[SipTrunksClient] = None
+        self._tools: typing.Optional[ToolsClient] = None
+        self._secrets: typing.Optional[SecretsClient] = None
 
     @property
     def with_raw_response(self) -> RawAtomsClient:
@@ -299,6 +309,46 @@ class AtomsClient:
             self._web_call = WebCallClient(client_wrapper=self._client_wrapper)
         return self._web_call
 
+    @property
+    def agent_telephony(self):
+        if self._agent_telephony is None:
+            from .agent_telephony.client import AgentTelephonyClient  # noqa: E402
+
+            self._agent_telephony = AgentTelephonyClient(client_wrapper=self._client_wrapper)
+        return self._agent_telephony
+
+    @property
+    def recordings(self):
+        if self._recordings is None:
+            from .recordings.client import RecordingsClient  # noqa: E402
+
+            self._recordings = RecordingsClient(client_wrapper=self._client_wrapper)
+        return self._recordings
+
+    @property
+    def sip_trunks(self):
+        if self._sip_trunks is None:
+            from .sip_trunks.client import SipTrunksClient  # noqa: E402
+
+            self._sip_trunks = SipTrunksClient(client_wrapper=self._client_wrapper)
+        return self._sip_trunks
+
+    @property
+    def tools(self):
+        if self._tools is None:
+            from .tools.client import ToolsClient  # noqa: E402
+
+            self._tools = ToolsClient(client_wrapper=self._client_wrapper)
+        return self._tools
+
+    @property
+    def secrets(self):
+        if self._secrets is None:
+            from .secrets.client import SecretsClient  # noqa: E402
+
+            self._secrets = SecretsClient(client_wrapper=self._client_wrapper)
+        return self._secrets
+
 
 class AsyncAtomsClient:
     def __init__(self, *, client_wrapper: AsyncClientWrapper):
@@ -331,6 +381,11 @@ class AsyncAtomsClient:
         self._billing: typing.Optional[AsyncBillingClient] = None
         self._account: typing.Optional[AsyncAccountClient] = None
         self._web_call: typing.Optional[AsyncWebCallClient] = None
+        self._agent_telephony: typing.Optional[AsyncAgentTelephonyClient] = None
+        self._recordings: typing.Optional[AsyncRecordingsClient] = None
+        self._sip_trunks: typing.Optional[AsyncSipTrunksClient] = None
+        self._tools: typing.Optional[AsyncToolsClient] = None
+        self._secrets: typing.Optional[AsyncSecretsClient] = None
 
     @property
     def with_raw_response(self) -> AsyncRawAtomsClient:
@@ -560,3 +615,43 @@ class AsyncAtomsClient:
 
             self._web_call = AsyncWebCallClient(client_wrapper=self._client_wrapper)
         return self._web_call
+
+    @property
+    def agent_telephony(self):
+        if self._agent_telephony is None:
+            from .agent_telephony.client import AsyncAgentTelephonyClient  # noqa: E402
+
+            self._agent_telephony = AsyncAgentTelephonyClient(client_wrapper=self._client_wrapper)
+        return self._agent_telephony
+
+    @property
+    def recordings(self):
+        if self._recordings is None:
+            from .recordings.client import AsyncRecordingsClient  # noqa: E402
+
+            self._recordings = AsyncRecordingsClient(client_wrapper=self._client_wrapper)
+        return self._recordings
+
+    @property
+    def sip_trunks(self):
+        if self._sip_trunks is None:
+            from .sip_trunks.client import AsyncSipTrunksClient  # noqa: E402
+
+            self._sip_trunks = AsyncSipTrunksClient(client_wrapper=self._client_wrapper)
+        return self._sip_trunks
+
+    @property
+    def tools(self):
+        if self._tools is None:
+            from .tools.client import AsyncToolsClient  # noqa: E402
+
+            self._tools = AsyncToolsClient(client_wrapper=self._client_wrapper)
+        return self._tools
+
+    @property
+    def secrets(self):
+        if self._secrets is None:
+            from .secrets.client import AsyncSecretsClient  # noqa: E402
+
+            self._secrets = AsyncSecretsClient(client_wrapper=self._client_wrapper)
+        return self._secrets

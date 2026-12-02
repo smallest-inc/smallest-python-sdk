@@ -6,6 +6,7 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .archive_agent_agents_request_on import ArchiveAgentAgentsRequestOn
     from .archive_agent_agents_response import ArchiveAgentAgentsResponse
     from .archive_agent_agents_response_data import ArchiveAgentAgentsResponseData
     from .archive_agent_agents_response_data_message import ArchiveAgentAgentsResponseDataMessage
@@ -54,6 +55,7 @@ if typing.TYPE_CHECKING:
     from .list_agents_agents_response import ListAgentsAgentsResponse
     from .list_agents_agents_response_data import ListAgentsAgentsResponseData
     from .update_agent_agents_response import UpdateAgentAgentsResponse
+    from .update_agent_request_transcriber_type import UpdateAgentRequestTranscriberType
     from .update_agent_widget_config_request_widget_config import UpdateAgentWidgetConfigRequestWidgetConfig
     from .update_agent_widget_config_request_widget_config_mode import UpdateAgentWidgetConfigRequestWidgetConfigMode
     from .update_agent_widget_config_request_widget_config_position import (
@@ -63,6 +65,7 @@ if typing.TYPE_CHECKING:
     from .update_agent_widget_config_request_widget_config_theme import UpdateAgentWidgetConfigRequestWidgetConfigTheme
     from .update_agent_widget_config_response import UpdateAgentWidgetConfigResponse
 _dynamic_imports: typing.Dict[str, str] = {
+    "ArchiveAgentAgentsRequestOn": ".archive_agent_agents_request_on",
     "ArchiveAgentAgentsResponse": ".archive_agent_agents_response",
     "ArchiveAgentAgentsResponseData": ".archive_agent_agents_response_data",
     "ArchiveAgentAgentsResponseDataMessage": ".archive_agent_agents_response_data_message",
@@ -109,6 +112,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ListAgentsAgentsResponse": ".list_agents_agents_response",
     "ListAgentsAgentsResponseData": ".list_agents_agents_response_data",
     "UpdateAgentAgentsResponse": ".update_agent_agents_response",
+    "UpdateAgentRequestTranscriberType": ".update_agent_request_transcriber_type",
     "UpdateAgentWidgetConfigRequestWidgetConfig": ".update_agent_widget_config_request_widget_config",
     "UpdateAgentWidgetConfigRequestWidgetConfigMode": ".update_agent_widget_config_request_widget_config_mode",
     "UpdateAgentWidgetConfigRequestWidgetConfigPosition": ".update_agent_widget_config_request_widget_config_position",
@@ -140,6 +144,7 @@ def __dir__():
 
 
 __all__ = [
+    "ArchiveAgentAgentsRequestOn",
     "ArchiveAgentAgentsResponse",
     "ArchiveAgentAgentsResponseData",
     "ArchiveAgentAgentsResponseDataMessage",
@@ -186,6 +191,7 @@ __all__ = [
     "ListAgentsAgentsResponse",
     "ListAgentsAgentsResponseData",
     "UpdateAgentAgentsResponse",
+    "UpdateAgentRequestTranscriberType",
     "UpdateAgentWidgetConfigRequestWidgetConfig",
     "UpdateAgentWidgetConfigRequestWidgetConfigMode",
     "UpdateAgentWidgetConfigRequestWidgetConfigPosition",

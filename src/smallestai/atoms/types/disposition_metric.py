@@ -40,6 +40,15 @@ class DispositionMetric(UncheckedBaseModel):
     Required when `dispositionMetricType = ENUM`. Allowed values.
     """
 
+    allow_multiple: typing_extensions.Annotated[
+        typing.Optional[bool],
+        FieldMetadata(alias="allowMultiple"),
+        pydantic.Field(
+            alias="allowMultiple",
+            description='`ENUM` only. When `true`, the metric returns a list of every choice that applies to the call (for example `["billing", "delivery"]`) instead of a single choice. The value is `null` when no choice applies. Setting it on any other type returns `400`.',
+        ),
+    ] = None
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

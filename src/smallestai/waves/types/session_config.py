@@ -11,7 +11,7 @@ from .tool import Tool
 
 class SessionConfig(UncheckedBaseModel):
     """
-    Sent inside the client's `session.configure` frame and echoed inside the server's `session.configured` frame. All fields optional — omitted fields fall back to the server default.
+    Sent inside the client's `session.configure` frame and echoed inside the server's `session.configured` frame. All fields optional. Omitted fields fall back to the server default.
     """
 
     instructions: typing.Optional[str] = pydantic.Field(default=None)
@@ -21,7 +21,13 @@ class SessionConfig(UncheckedBaseModel):
 
     voice: typing.Optional[SessionConfigVoice] = pydantic.Field(default=None)
     """
-    Voice identifier.
+    Voice identifier. The roster is per model version and the rosters do not overlap:
+    
+    - `?model=hydra-v1.1` (current release), nineteen voices: `zoe`, `maya`, `elena`, `ivy`, `grace`, `alex`, `aria`, `leo`, `sam`, `kai`, plus nine British English voices - `arabella`, `cressida`, `elowen`, `sophie` (female) and `callum`, `caspian`, `cormac`, `everett`, `rupert` (male).
+    - `?model=hydra-v1.0`, fourteen voices: `vaughn`, `brooks`, `cole`, `hayes`, `pierce`, `sterling`, `ellis`, `lane`, `quinn`, `arden`, `rowan`, `blair`, `emery`, `sawyer`.
+    - `?model=hydra` (original release, deprecated): migrate to one of the tags above and pick a voice from its roster.
+    
+    Omit the field to use the server default voice. An unrecognised voice is **rejected, not defaulted**. The server replies with an `error` frame carrying `code: "invalid_request_error"` and `param: "session.configure.session.voice"`, so validate client-side. The enum above is the union of the two supported rosters; AsyncAPI cannot express a constraint conditioned on a server query parameter. See the [Hydra model card](/model-cards/speech-to-speech/hydra) for the per-version table.
     """
 
     tools: typing.Optional[typing.List[Tool]] = pydantic.Field(default=None)
@@ -32,6 +38,13 @@ class SessionConfig(UncheckedBaseModel):
     generate_initial_response: typing.Optional[bool] = pydantic.Field(default=None)
     """
     When `true`, the model speaks first instead of waiting for user input. Honoured only at handshake.
+    """
+
+    output_audio_sample_rate: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    `hydra-v1.1` only. Sample rate, in Hz, for `response.output_audio.delta` chunks. Defaults to `24000` if omitted. Frozen at handshake, like `voice`.
+    
+    The rate actually applied is echoed on `session.configured.session.output_audio_sample_rate` - read it from there rather than assuming the requested value was honored. An unsupported value is rejected with an `error` frame (`code: "invalid_request_error"`, `param: "session.configure.session.output_audio_sample_rate"`). `hydra-v1.0` does not support this field; its output stays fixed at `48000`.
     """
 
     if IS_PYDANTIC_V2:

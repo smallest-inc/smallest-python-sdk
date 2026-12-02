@@ -1,5 +1,32 @@
 ## Unreleased
 
+## 5.16.0 - 2026-12-02
+
+Strictly additive release. No existing client group, accessor, type, field, or
+enum member is removed or renamed.
+
+* **atoms**: five new client groups, reachable as `client.atoms.*`:
+  * `tools`: manage the org Tools library (`create`, `list`, `duplicate`, `delete`).
+  * `secrets`: manage the Secrets vault used by API tools.
+  * `sip_trunks`: create, list, and delete inbound and outbound SIP trunks.
+  * `agent_telephony`: attach and detach an agent's answer sources and caller
+    IDs, list them, and set the transfer source.
+  * `recordings`: fetch call recordings and time-limited download URLs.
+
+* **atoms**: new fields and enum members, all optional and backward compatible:
+  * `slm_model` accepts `gpt-5.2-azure` on agent create, draft, and branch configs.
+  * `client_tool` is accepted as a tool type alongside the existing types.
+  * `SinglePromptConfig.tool_refs` (`toolRefs`) references reusable tools from the
+    org Tools library by id; expanded inline at serve time, omit for unchanged behavior.
+  * `default_language` (and the supported-language lists) accept additional codes
+    (`de`, `fr`, `it`, `kn`, `ml`, `nl`, `pt`, `ru`, `te`).
+  * `concurrency.get_cps_limits` and `concurrency.update_custom_trunk_cps_limit`
+    read and set per-trunk calls-per-second limits.
+
+* **realtime**: the `register_call` response types `websocket_url`,
+  `input_audio_format`, and `output_audio_format` (all optional) from the spec,
+  matching the fields shipped in 5.15.0.
+
 ## 5.15.0 - 2026-12-02
 
 * **helpers**: `Campaign.create` accepts `from_numbers` and sends `fromNumbers`.

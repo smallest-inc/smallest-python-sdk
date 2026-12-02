@@ -13,6 +13,7 @@ if typing.TYPE_CHECKING:
         GetTextToSpeechCreditsTimeseriesRequestGranularity,
         GetTextToSpeechUsageTimeseriesRequestGranularity,
         GetTextToSpeechWebsocketConnectionsTimeseriesRequestGranularity,
+        ListWebhookLogsRequestStatus,
     )
 _dynamic_imports: typing.Dict[str, str] = {
     "DeleteStreamingSpeechToTextHistoryResponse": ".types",
@@ -21,6 +22,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "GetTextToSpeechCreditsTimeseriesRequestGranularity": ".types",
     "GetTextToSpeechUsageTimeseriesRequestGranularity": ".types",
     "GetTextToSpeechWebsocketConnectionsTimeseriesRequestGranularity": ".types",
+    "ListWebhookLogsRequestStatus": ".types",
 }
 
 
@@ -52,4 +54,5 @@ __all__ = [
     "GetTextToSpeechCreditsTimeseriesRequestGranularity",
     "GetTextToSpeechUsageTimeseriesRequestGranularity",
     "GetTextToSpeechWebsocketConnectionsTimeseriesRequestGranularity",
+    "ListWebhookLogsRequestStatus",
 ]

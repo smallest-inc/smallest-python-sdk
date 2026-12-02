@@ -4,7 +4,16 @@ import typing
 
 GetCallsResponseDataStatus = typing.Union[
     typing.Literal[
-        "pending", "in_progress", "in_queue", "processing", "active", "completed", "failed", "no_answer", "cancelled"
+        "pending",
+        "in_progress",
+        "in_queue",
+        "processing",
+        "active",
+        "completed",
+        "failed",
+        "no_answer",
+        "cancelled",
+        "aborted",
     ],
     typing.Any,
 ]
