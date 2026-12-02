@@ -21,7 +21,9 @@ if typing.TYPE_CHECKING:
     from .list_phone_numbers_response import ListPhoneNumbersResponse
     from .list_phone_numbers_response_data_item import ListPhoneNumbersResponseDataItem
     from .list_phone_numbers_response_data_item_attributes import ListPhoneNumbersResponseDataItemAttributes
-    from .list_phone_numbers_response_data_item_attributes_provider import ListPhoneNumbersResponseDataItemAttributesProvider
+    from .list_phone_numbers_response_data_item_attributes_provider import (
+        ListPhoneNumbersResponseDataItemAttributesProvider,
+    )
     from .list_phone_numbers_response_data_item_product_type import ListPhoneNumbersResponseDataItemProductType
     from .release_phone_numbers_response import ReleasePhoneNumbersResponse
     from .release_phone_numbers_response_data import ReleasePhoneNumbersResponseData
@@ -31,7 +33,9 @@ if typing.TYPE_CHECKING:
     from .search_rentable_phone_numbers_request_provider import SearchRentablePhoneNumbersRequestProvider
     from .search_rentable_phone_numbers_response import SearchRentablePhoneNumbersResponse
     from .search_rentable_phone_numbers_response_data_item import SearchRentablePhoneNumbersResponseDataItem
-    from .search_rentable_phone_numbers_response_data_item_provider import SearchRentablePhoneNumbersResponseDataItemProvider
+    from .search_rentable_phone_numbers_response_data_item_provider import (
+        SearchRentablePhoneNumbersResponseDataItemProvider,
+    )
 _dynamic_imports: typing.Dict[str, str] = {
     "GetProductAllNumbersResponse": ".get_product_all_numbers_response",
     "GetProductAllNumbersResponseData": ".get_product_all_numbers_response_data",

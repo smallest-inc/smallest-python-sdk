@@ -9,14 +9,20 @@ if typing.TYPE_CHECKING:
     from .get_calls_response import GetCallsResponse
     from .get_calls_response_data import GetCallsResponseData
     from .get_calls_response_data_post_call_analytics import GetCallsResponseDataPostCallAnalytics
-    from .get_calls_response_data_post_call_analytics_disposition_metrics_item import GetCallsResponseDataPostCallAnalyticsDispositionMetricsItem
-    from .get_calls_response_data_post_call_analytics_disposition_metrics_item_value import GetCallsResponseDataPostCallAnalyticsDispositionMetricsItemValue
+    from .get_calls_response_data_post_call_analytics_disposition_metrics_item import (
+        GetCallsResponseDataPostCallAnalyticsDispositionMetricsItem,
+    )
+    from .get_calls_response_data_post_call_analytics_disposition_metrics_item_value import (
+        GetCallsResponseDataPostCallAnalyticsDispositionMetricsItemValue,
+    )
     from .get_calls_response_data_status import GetCallsResponseDataStatus
     from .get_calls_response_data_tool_calls_item import GetCallsResponseDataToolCallsItem
     from .get_calls_response_data_transcript_item import GetCallsResponseDataTranscriptItem
     from .get_calls_response_data_transcript_item_role import GetCallsResponseDataTranscriptItemRole
     from .get_calls_response_data_turn_latency_metrics import GetCallsResponseDataTurnLatencyMetrics
-    from .get_calls_response_data_turn_latency_metrics_transitions_item import GetCallsResponseDataTurnLatencyMetricsTransitionsItem
+    from .get_calls_response_data_turn_latency_metrics_transitions_item import (
+        GetCallsResponseDataTurnLatencyMetricsTransitionsItem,
+    )
     from .get_calls_response_data_turns_item import GetCallsResponseDataTurnsItem
     from .get_calls_response_data_turns_item_tokens import GetCallsResponseDataTurnsItemTokens
     from .get_calls_response_data_type import GetCallsResponseDataType
@@ -27,29 +33,55 @@ if typing.TYPE_CHECKING:
     from .list_calls_request_sort_order import ListCallsRequestSortOrder
     from .list_calls_response import ListCallsResponse
     from .list_calls_response_data import ListCallsResponseData
-    from .list_calls_response_data_disposition_metrics_config_item import ListCallsResponseDataDispositionMetricsConfigItem
-    from .list_calls_response_data_disposition_metrics_config_item_type import ListCallsResponseDataDispositionMetricsConfigItemType
+    from .list_calls_response_data_disposition_metrics_config_item import (
+        ListCallsResponseDataDispositionMetricsConfigItem,
+    )
+    from .list_calls_response_data_disposition_metrics_config_item_type import (
+        ListCallsResponseDataDispositionMetricsConfigItemType,
+    )
     from .list_calls_response_data_logs_item import ListCallsResponseDataLogsItem
-    from .list_calls_response_data_logs_item_agent_disposition_config_item import ListCallsResponseDataLogsItemAgentDispositionConfigItem
-    from .list_calls_response_data_logs_item_agent_disposition_config_item_type import ListCallsResponseDataLogsItemAgentDispositionConfigItemType
-    from .list_calls_response_data_logs_item_disposition_metrics_value import ListCallsResponseDataLogsItemDispositionMetricsValue
+    from .list_calls_response_data_logs_item_agent_disposition_config_item import (
+        ListCallsResponseDataLogsItemAgentDispositionConfigItem,
+    )
+    from .list_calls_response_data_logs_item_agent_disposition_config_item_type import (
+        ListCallsResponseDataLogsItemAgentDispositionConfigItemType,
+    )
+    from .list_calls_response_data_logs_item_disposition_metrics_value import (
+        ListCallsResponseDataLogsItemDispositionMetricsValue,
+    )
     from .list_calls_response_data_logs_item_post_call_analytics import ListCallsResponseDataLogsItemPostCallAnalytics
-    from .list_calls_response_data_logs_item_post_call_analytics_disposition_metrics_item import ListCallsResponseDataLogsItemPostCallAnalyticsDispositionMetricsItem
-    from .list_calls_response_data_logs_item_post_call_analytics_disposition_metrics_item_value import ListCallsResponseDataLogsItemPostCallAnalyticsDispositionMetricsItemValue
+    from .list_calls_response_data_logs_item_post_call_analytics_disposition_metrics_item import (
+        ListCallsResponseDataLogsItemPostCallAnalyticsDispositionMetricsItem,
+    )
+    from .list_calls_response_data_logs_item_post_call_analytics_disposition_metrics_item_value import (
+        ListCallsResponseDataLogsItemPostCallAnalyticsDispositionMetricsItemValue,
+    )
     from .list_calls_response_data_logs_item_status import ListCallsResponseDataLogsItemStatus
     from .list_calls_response_data_logs_item_turn_latency_metrics import ListCallsResponseDataLogsItemTurnLatencyMetrics
-    from .list_calls_response_data_logs_item_turn_latency_metrics_transitions_item import ListCallsResponseDataLogsItemTurnLatencyMetricsTransitionsItem
+    from .list_calls_response_data_logs_item_turn_latency_metrics_transitions_item import (
+        ListCallsResponseDataLogsItemTurnLatencyMetricsTransitionsItem,
+    )
     from .list_calls_response_data_logs_item_type import ListCallsResponseDataLogsItemType
     from .list_calls_response_data_pagination import ListCallsResponseDataPagination
     from .search_calls_response import SearchCallsResponse
     from .search_calls_response_data import SearchCallsResponseData
     from .search_calls_response_data_logs_item import SearchCallsResponseDataLogsItem
-    from .search_calls_response_data_logs_item_post_call_analytics import SearchCallsResponseDataLogsItemPostCallAnalytics
-    from .search_calls_response_data_logs_item_post_call_analytics_disposition_metrics_item import SearchCallsResponseDataLogsItemPostCallAnalyticsDispositionMetricsItem
-    from .search_calls_response_data_logs_item_post_call_analytics_disposition_metrics_item_value import SearchCallsResponseDataLogsItemPostCallAnalyticsDispositionMetricsItemValue
+    from .search_calls_response_data_logs_item_post_call_analytics import (
+        SearchCallsResponseDataLogsItemPostCallAnalytics,
+    )
+    from .search_calls_response_data_logs_item_post_call_analytics_disposition_metrics_item import (
+        SearchCallsResponseDataLogsItemPostCallAnalyticsDispositionMetricsItem,
+    )
+    from .search_calls_response_data_logs_item_post_call_analytics_disposition_metrics_item_value import (
+        SearchCallsResponseDataLogsItemPostCallAnalyticsDispositionMetricsItemValue,
+    )
     from .search_calls_response_data_logs_item_status import SearchCallsResponseDataLogsItemStatus
-    from .search_calls_response_data_logs_item_turn_latency_metrics import SearchCallsResponseDataLogsItemTurnLatencyMetrics
-    from .search_calls_response_data_logs_item_turn_latency_metrics_transitions_item import SearchCallsResponseDataLogsItemTurnLatencyMetricsTransitionsItem
+    from .search_calls_response_data_logs_item_turn_latency_metrics import (
+        SearchCallsResponseDataLogsItemTurnLatencyMetrics,
+    )
+    from .search_calls_response_data_logs_item_turn_latency_metrics_transitions_item import (
+        SearchCallsResponseDataLogsItemTurnLatencyMetricsTransitionsItem,
+    )
     from .search_calls_response_data_logs_item_type import SearchCallsResponseDataLogsItemType
     from .start_outbound_call_calls_request_priority import StartOutboundCallCallsRequestPriority
     from .start_outbound_call_calls_request_variables_value import StartOutboundCallCallsRequestVariablesValue

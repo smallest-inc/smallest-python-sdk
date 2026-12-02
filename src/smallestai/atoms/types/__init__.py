@@ -123,7 +123,9 @@ if typing.TYPE_CHECKING:
     from .payment_error_response_error import PaymentErrorResponseError
     from .post_call_analytics_config import PostCallAnalyticsConfig
     from .post_call_analytics_config_success_metrics_item import PostCallAnalyticsConfigSuccessMetricsItem
-    from .post_call_analytics_config_success_metrics_item_success_metric_type import PostCallAnalyticsConfigSuccessMetricsItemSuccessMetricType
+    from .post_call_analytics_config_success_metrics_item_success_metric_type import (
+        PostCallAnalyticsConfigSuccessMetricsItemSuccessMetricType,
+    )
     from .product import Product
     from .product_attributes import ProductAttributes
     from .product_attributes_provider import ProductAttributesProvider

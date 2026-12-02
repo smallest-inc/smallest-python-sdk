@@ -83,7 +83,9 @@ if typing.TYPE_CHECKING:
     from .synthesize_lightning_large_waves_request_output_format import SynthesizeLightningLargeWavesRequestOutputFormat
     from .synthesize_lightning_v2waves_request_output_format import SynthesizeLightningV2WavesRequestOutputFormat
     from .synthesize_lightning_waves_request_output_format import SynthesizeLightningWavesRequestOutputFormat
-    from .synthesize_sse_lightning_large_waves_request_output_format import SynthesizeSseLightningLargeWavesRequestOutputFormat
+    from .synthesize_sse_lightning_large_waves_request_output_format import (
+        SynthesizeSseLightningLargeWavesRequestOutputFormat,
+    )
     from .synthesize_sse_lightning_v2waves_request_output_format import SynthesizeSseLightningV2WavesRequestOutputFormat
     from .synthesize_sse_tts_waves_request_x_expire_content import SynthesizeSseTtsWavesRequestXExpireContent
     from .synthesize_tts_waves_request_x_expire_content import SynthesizeTtsWavesRequestXExpireContent

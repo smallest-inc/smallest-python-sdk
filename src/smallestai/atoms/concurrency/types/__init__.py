@@ -14,7 +14,9 @@ if typing.TYPE_CHECKING:
     from .get_cps_limits_response_data_providers_value import GetCpsLimitsResponseDataProvidersValue
     from .get_cps_limits_response_data_trunks_item import GetCpsLimitsResponseDataTrunksItem
     from .get_cps_limits_response_data_trunks_item_numbers_item import GetCpsLimitsResponseDataTrunksItemNumbersItem
-    from .update_concurrency_reservations_request_reservations_item import UpdateConcurrencyReservationsRequestReservationsItem
+    from .update_concurrency_reservations_request_reservations_item import (
+        UpdateConcurrencyReservationsRequestReservationsItem,
+    )
     from .update_concurrency_reservations_response import UpdateConcurrencyReservationsResponse
     from .update_concurrency_reservations_response_data import UpdateConcurrencyReservationsResponseData
     from .update_custom_trunk_cps_limit_response import UpdateCustomTrunkCpsLimitResponse

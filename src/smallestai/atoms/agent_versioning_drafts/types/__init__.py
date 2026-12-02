@@ -13,7 +13,9 @@ if typing.TYPE_CHECKING:
     from .draft_config_request_transcriber_type import DraftConfigRequestTranscriberType
     from .get_agent_id_drafts_draft_id_diff_response import GetAgentIdDraftsDraftIdDiffResponse
     from .get_agent_id_drafts_draft_id_diff_response_data import GetAgentIdDraftsDraftIdDiffResponseData
-    from .get_agent_id_drafts_draft_id_diff_response_data_sections_value import GetAgentIdDraftsDraftIdDiffResponseDataSectionsValue
+    from .get_agent_id_drafts_draft_id_diff_response_data_sections_value import (
+        GetAgentIdDraftsDraftIdDiffResponseDataSectionsValue,
+    )
     from .get_agent_id_drafts_draft_id_response import GetAgentIdDraftsDraftIdResponse
     from .get_agent_id_drafts_draft_id_response_data import GetAgentIdDraftsDraftIdResponseData
     from .get_agent_id_drafts_response import GetAgentIdDraftsResponse

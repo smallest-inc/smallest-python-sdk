@@ -8,7 +8,9 @@ from importlib import import_module
 if typing.TYPE_CHECKING:
     from .get_account_details_response import GetAccountDetailsResponse
     from .get_account_details_response_organizations_item import GetAccountDetailsResponseOrganizationsItem
-    from .get_account_details_response_organizations_item_role_name import GetAccountDetailsResponseOrganizationsItemRoleName
+    from .get_account_details_response_organizations_item_role_name import (
+        GetAccountDetailsResponseOrganizationsItemRoleName,
+    )
     from .update_organization_name_response import UpdateOrganizationNameResponse
 _dynamic_imports: typing.Dict[str, str] = {
     "GetAccountDetailsResponse": ".get_account_details_response",

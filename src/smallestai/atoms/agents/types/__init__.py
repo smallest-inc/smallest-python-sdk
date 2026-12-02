@@ -20,7 +20,9 @@ if typing.TYPE_CHECKING:
     from .create_agent_request_llm_idle_timeout_config import CreateAgentRequestLlmIdleTimeoutConfig
     from .create_agent_request_pre_call_api import CreateAgentRequestPreCallApi
     from .create_agent_request_pre_call_api_method import CreateAgentRequestPreCallApiMethod
-    from .create_agent_request_pre_call_api_response_variables_item import CreateAgentRequestPreCallApiResponseVariablesItem
+    from .create_agent_request_pre_call_api_response_variables_item import (
+        CreateAgentRequestPreCallApiResponseVariablesItem,
+    )
     from .create_agent_request_pronunciation_dicts_item import CreateAgentRequestPronunciationDictsItem
     from .create_agent_request_redaction_config import CreateAgentRequestRedactionConfig
     from .create_agent_request_session_timeout_config import CreateAgentRequestSessionTimeoutConfig
@@ -56,7 +58,9 @@ if typing.TYPE_CHECKING:
     from .update_agent_request_transcriber_type import UpdateAgentRequestTranscriberType
     from .update_agent_widget_config_request_widget_config import UpdateAgentWidgetConfigRequestWidgetConfig
     from .update_agent_widget_config_request_widget_config_mode import UpdateAgentWidgetConfigRequestWidgetConfigMode
-    from .update_agent_widget_config_request_widget_config_position import UpdateAgentWidgetConfigRequestWidgetConfigPosition
+    from .update_agent_widget_config_request_widget_config_position import (
+        UpdateAgentWidgetConfigRequestWidgetConfigPosition,
+    )
     from .update_agent_widget_config_request_widget_config_size import UpdateAgentWidgetConfigRequestWidgetConfigSize
     from .update_agent_widget_config_request_widget_config_theme import UpdateAgentWidgetConfigRequestWidgetConfigTheme
     from .update_agent_widget_config_response import UpdateAgentWidgetConfigResponse
