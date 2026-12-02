@@ -1,11 +1,33 @@
 ## Unreleased
 
-## 5.15.0 - 2026-11-11
+## 5.15.0 - 2026-12-02
 
 * **helpers**: `Campaign.create` accepts `from_numbers` and sends `fromNumbers`.
   Legacy `phone_ids` remains supported with a `DeprecationWarning`; when both are
   supplied, the API gives `fromNumbers` precedence. Caller-ID entries must be
   non-empty strings starting with `+`; full E.164 validation remains server-side.
+
+* **realtime**: the `register_call` response now types `websocket_url` (the
+  region-correct WebSocket endpoint for the token, optional — older servers omit it)
+  and `input_audio_format` / `output_audio_format` (the `<encoding>_<rate>` tokens the
+  session uses, e.g. `pcm_24000`). All optional and default to `None`, so responses
+  from a server that omits them parse unchanged.
+
+* **crew**: a tool call whose streamed arguments are empty (`""`) is treated as "no
+  arguments" instead of raising an invalid-JSON error, so a zero-parameter tool
+  (`end_call`, `transfer`) still runs with providers that stream no argument deltas.
+  Malformed JSON is still an error.
+
+* **crew**: a tool that succeeded but returned a non-JSON-native value (datetime,
+  Decimal, UUID) is no longer reported as a failed call. Results serialize with
+  `default=str`, so the LLM isn't told to re-run a tool that already ran.
+
+* **helpers**: `Versioning.publish_and_wait` now stops the publish when the
+  pre-publish revision lookup fails, instead of proceeding without a baseline and
+  matching a stale (already-published) revision.
+
+* **waves**: `WavesStreamingTTS` closes the streaming socket when the initial send
+  fails, instead of leaking it.
 
 ## 5.14.0 - 2026-10-08
 
