@@ -25,7 +25,7 @@ class WebhookEventAnalyticsMetric(UncheckedBaseModel):
 
     value: WebhookEventAnalyticsMetricValue = pydantic.Field()
     """
-    The evaluated result. Type depends on `dispositionMetricType`.
+    The evaluated result. Type depends on `dispositionMetricType`. An `ENUM` metric with `allowMultiple: true` returns a list of strings, such as `["billing", "delivery"]`. `null` when the call gave no value.
     """
 
     confidence: float = pydantic.Field()

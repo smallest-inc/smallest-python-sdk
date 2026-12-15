@@ -7,6 +7,7 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .types import (
+        ArchiveAgentAgentsRequestOn,
         ArchiveAgentAgentsResponse,
         ArchiveAgentAgentsResponseData,
         ArchiveAgentAgentsResponseDataMessage,
@@ -53,6 +54,7 @@ if typing.TYPE_CHECKING:
         ListAgentsAgentsResponse,
         ListAgentsAgentsResponseData,
         UpdateAgentAgentsResponse,
+        UpdateAgentRequestTranscriberType,
         UpdateAgentWidgetConfigRequestWidgetConfig,
         UpdateAgentWidgetConfigRequestWidgetConfigMode,
         UpdateAgentWidgetConfigRequestWidgetConfigPosition,
@@ -61,6 +63,7 @@ if typing.TYPE_CHECKING:
         UpdateAgentWidgetConfigResponse,
     )
 _dynamic_imports: typing.Dict[str, str] = {
+    "ArchiveAgentAgentsRequestOn": ".types",
     "ArchiveAgentAgentsResponse": ".types",
     "ArchiveAgentAgentsResponseData": ".types",
     "ArchiveAgentAgentsResponseDataMessage": ".types",
@@ -107,6 +110,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ListAgentsAgentsResponse": ".types",
     "ListAgentsAgentsResponseData": ".types",
     "UpdateAgentAgentsResponse": ".types",
+    "UpdateAgentRequestTranscriberType": ".types",
     "UpdateAgentWidgetConfigRequestWidgetConfig": ".types",
     "UpdateAgentWidgetConfigRequestWidgetConfigMode": ".types",
     "UpdateAgentWidgetConfigRequestWidgetConfigPosition": ".types",
@@ -138,6 +142,7 @@ def __dir__():
 
 
 __all__ = [
+    "ArchiveAgentAgentsRequestOn",
     "ArchiveAgentAgentsResponse",
     "ArchiveAgentAgentsResponseData",
     "ArchiveAgentAgentsResponseDataMessage",
@@ -184,6 +189,7 @@ __all__ = [
     "ListAgentsAgentsResponse",
     "ListAgentsAgentsResponseData",
     "UpdateAgentAgentsResponse",
+    "UpdateAgentRequestTranscriberType",
     "UpdateAgentWidgetConfigRequestWidgetConfig",
     "UpdateAgentWidgetConfigRequestWidgetConfigMode",
     "UpdateAgentWidgetConfigRequestWidgetConfigPosition",

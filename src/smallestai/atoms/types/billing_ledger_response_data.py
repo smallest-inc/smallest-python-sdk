@@ -22,8 +22,15 @@ class BillingLedgerResponseData(UncheckedBaseModel):
     has_more: typing_extensions.Annotated[
         bool,
         FieldMetadata(alias="hasMore"),
-        pydantic.Field(alias="hasMore", description="True when more rows exist beyond `offset + limit`."),
+        pydantic.Field(alias="hasMore", description="True when older rows exist beyond this page."),
     ]
+    next_cursor: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="nextCursor"),
+        pydantic.Field(
+            alias="nextCursor", description="Pass as `cursor` to get the next older page. `null` on the last page."
+        ),
+    ] = None
     summary: BillingLedgerResponseDataSummary
     period: BillingLedgerResponseDataPeriod
 

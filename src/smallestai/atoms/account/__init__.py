@@ -9,11 +9,13 @@ if typing.TYPE_CHECKING:
     from .types import (
         GetAccountDetailsResponse,
         GetAccountDetailsResponseOrganizationsItem,
+        GetAccountDetailsResponseOrganizationsItemRoleName,
         UpdateOrganizationNameResponse,
     )
 _dynamic_imports: typing.Dict[str, str] = {
     "GetAccountDetailsResponse": ".types",
     "GetAccountDetailsResponseOrganizationsItem": ".types",
+    "GetAccountDetailsResponseOrganizationsItemRoleName": ".types",
     "UpdateOrganizationNameResponse": ".types",
 }
 
@@ -39,4 +41,9 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["GetAccountDetailsResponse", "GetAccountDetailsResponseOrganizationsItem", "UpdateOrganizationNameResponse"]
+__all__ = [
+    "GetAccountDetailsResponse",
+    "GetAccountDetailsResponseOrganizationsItem",
+    "GetAccountDetailsResponseOrganizationsItemRoleName",
+    "UpdateOrganizationNameResponse",
+]

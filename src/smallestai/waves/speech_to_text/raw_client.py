@@ -19,11 +19,14 @@ from ...core.websocket_compat import InvalidWebSocketStatus, get_status_code
 from ..errors.bad_request_error import BadRequestError
 from ..errors.content_too_large_error import ContentTooLargeError
 from ..errors.forbidden_error import ForbiddenError
+from ..errors.internal_server_error import InternalServerError
 from ..errors.service_unavailable_error import ServiceUnavailableError
 from ..errors.too_many_requests_error import TooManyRequestsError
 from ..errors.unauthorized_error import UnauthorizedError
+from ..errors.unprocessable_entity_error import UnprocessableEntityError
 from ..types.stt_error_response import SttErrorResponse
 from .socket_client import AsyncSpeechToTextSocketClient, SpeechToTextSocketClient
+from .types.transcribe_request_diarize import TranscribeRequestDiarize
 from .types.transcribe_request_emotion_detection import TranscribeRequestEmotionDetection
 from .types.transcribe_request_gender_detection import TranscribeRequestGenderDetection
 from .types.transcribe_request_language import TranscribeRequestLanguage
@@ -31,6 +34,7 @@ from .types.transcribe_request_model import TranscribeRequestModel
 from .types.transcribe_request_redact_pci import TranscribeRequestRedactPci
 from .types.transcribe_request_redact_pii import TranscribeRequestRedactPii
 from .types.transcribe_request_webhook_method import TranscribeRequestWebhookMethod
+from .types.transcribe_request_word_timestamps import TranscribeRequestWordTimestamps
 from .types.transcribe_response import TranscribeResponse
 from pydantic import ValidationError
 
@@ -51,10 +55,11 @@ class RawSpeechToTextClient:
         self,
         *,
         model: TranscribeRequestModel,
-        language: TranscribeRequestLanguage,
         request: typing.Union[bytes, typing.Iterator[bytes], typing.AsyncIterator[bytes]],
-        word_timestamps: typing.Optional[bool] = None,
-        diarize: typing.Optional[bool] = None,
+        language: typing.Optional[TranscribeRequestLanguage] = None,
+        word_timestamps: typing.Optional[TranscribeRequestWordTimestamps] = None,
+        diarize: typing.Optional[TranscribeRequestDiarize] = None,
+        keywords: typing.Optional[str] = None,
         webhook_url: typing.Optional[str] = None,
         webhook_method: typing.Optional[TranscribeRequestWebhookMethod] = None,
         webhook_extra: typing.Optional[str] = None,
@@ -67,19 +72,19 @@ class RawSpeechToTextClient:
         """
         Transcribe an audio file. The model is chosen via `?model=`:
         
-        - `?model=pulse-pro`: English-only, leaderboard-ranked accuracy. Raw bytes only; pass `webhook_url` to receive transcription asynchronously on long files.
-        - `?model=pulse`: multilingual transcription (21 streaming + 26 pre-recorded languages), supports both raw bytes and audio-by-URL.
+        - `?model=pulse-pro`: English-only, leaderboard-ranked accuracy. Raw bytes or audio-by-URL; pass `webhook_url` to receive transcription asynchronously on long files.
+        - `?model=pulse`: multilingual transcription (21 streaming + 12 pre-recorded languages), supports both raw bytes and audio-by-URL.
         
         ## When to use this
         
-        Use this endpoint when you have a complete audio file (call recording, voicemail, podcast episode) and want the transcript back in one response. For live transcription as audio arrives, use the realtime WebSocket endpoint (`WS /waves/v1/stt/live`) instead.
+        Use this endpoint when you have a complete audio file (call recording, voicemail, podcast episode) and want the transcript back in one response. For live transcription as audio arrives, use the realtime WebSocket endpoint (`WS /waves/v1/stt/live?model=pulse`).
         
-        Pulse Pro has no streaming worker today; calls to `WS /waves/v1/stt/live?model=pulse-pro` return `400` before the WebSocket upgrades.
+        Pulse Pro is HTTP-only.
         
         ## Input methods
         
         - **Raw bytes**: `Content-Type: application/octet-stream` with the audio in the body. All knobs are query parameters.
-        - **URL (`?model=pulse` only)**: `Content-Type: application/json` with `{"url": "..."}` in the body.
+        - **URL**: `Content-Type: application/json` with `{"url": "..."}` in the body. Works with both `?model=pulse` and `?model=pulse-pro`.
         
         ## Examples
         
@@ -143,69 +148,86 @@ class RawSpeechToTextClient:
         ## Common gotchas
         
         - **`model` is required.** Missing or invalid values return `400` with an enum-validation error.
-        - **Pulse Pro is English only.** Pass `language=en`. Other language codes are accepted at the wire level but produce unpredictable output.
-        - **Pulse Pro does not support audio-by-URL.** Send raw bytes or use `?model=pulse` for the URL flow.
-        - **Async (webhook) mode is Pulse Pro only.** Pulse runs sync only on this endpoint.
-        - **Max payload 250 MB.** Larger requests return `413`. Compress to mono 16 kHz PCM if you are close to the limit; quality is unaffected.
+        - **Pulse Pro is English only.** Pass `language=en`. Any other value returns `400 invalid_enum_value` (`Expected 'en', received '<x>'`).
+        - **Pulse Pro caps audio at 250 MB, or 50 MB with `webhook_url`.** Larger audio returns `413`.
         
         Parameters
         ----------
         model : TranscribeRequestModel
             Selects which ASR model handles the request. Required; missing or invalid values return `400`.
             
-            - `pulse-pro`: English only, leaderboard-ranked accuracy, raw bytes only; supports async via `webhook_url`.
-            - `pulse`: multilingual (39 languages), raw bytes OR URL.
-        
-        language : TranscribeRequestLanguage
-            Language of the audio file. This endpoint is **Pre-Recorded (HTTP)** — for streaming, switch to `WSS /waves/v1/stt/live` (different supported language set).
-            
-            **26 single-language codes:** `en`, `hi`, `de`, `es`, `ru`, `it`, `fr`, `nl`, `pt`, `uk`, `pl`, `cs`, `sk`, `lv`, `et`, `ro`, `fi`, `sv`, `bg`, `hu`, `da`, `lt`, `mt`, `zh`, `ja`, `ko`.
-            
-            **Regional auto-detect aggregators** for unknown audio:
-            - `multi-eu` — auto-detects across all 21 European codes plus `en`.
-            - `multi-asian` — auto-detects across `zh`, `ko`, `ja`, `en`.
-            - `multi-indic`: auto-detects across `en`, `hi`, `gu`, `mr`, `bn`, `or`. India region only.
-            
-            - **Pulse Pro**: pass `en`.
-            - **Pulse**: pass any of the single-language codes above, or use the `multi-eu` / `multi-asian` / `multi-indic` aggregator for unknown audio. See the [Pulse model card](/models/model-cards/speech-to-text/pulse) for the full table with language names.
+            - `pulse-pro`: English only, leaderboard-ranked accuracy, raw bytes or audio-by-URL; supports async via `webhook_url`.
+            - `pulse`: multilingual (21 streaming + 12 pre-recorded languages), raw bytes OR URL.
         
         request : typing.Union[bytes, typing.Iterator[bytes], typing.AsyncIterator[bytes]]
         
-        word_timestamps : typing.Optional[bool]
-            Include the per-word `words[]` array in the response — each entry carries the recognized `word`, its `start`/`end` timestamps, and a per-word `confidence` score (0.0–1.0). With `diarize=true`, entries also include `speaker`. On Pulse Pro this costs roughly one-third of throughput.
+        language : typing.Optional[TranscribeRequestLanguage]
+            Language of the audio file. This endpoint is **Pre-Recorded (HTTP)**. For streaming, use `WSS /waves/v1/stt/live` (different supported-language set).
+            
+            Always pass `language`. To auto-detect, pass one of the regional aggregators in the enum. On Pulse Pro, only `en` is accepted; any other value returns HTTP 400.
+            
+            **Single-language codes:** `en`, `hi`, `de`, `es`, `ru`, `it`, `fr`, `nl`, `pt`, `zh`, `ja`, `ko`.
+            
+            **Regional auto-detect aggregators** for unknown audio:
+            - `multi-eu` auto-detects across the European codes plus `en`.
+            - `multi-asian` auto-detects across `zh`, `ko`, `ja`, `en`.
+            - `multi-indic` auto-detects across `en`, `hi`, `gu`, `mr`, `bn`, `or`. India region only.
+            
+            **Automatic detection (`auto`, beta, US region only).** Pass `language=auto` on `model=pulse` and the
+            spoken language is detected from the audio, then transcribed with that language's model. The response adds
+            `detected_language`, `language_confidence` and `mixed_language_detected`. One language is picked per file;
+            if several languages are spoken, the dominant one is used and `mixed_language_detected` is `true`.
+            Detection fails with an error instead of guessing: `NO_SPEECH_DETECTED` (422),
+            `LANGUAGE_DETECTION_LOW_CONFIDENCE` (422, also returned when the audio has no identifiable language, such as music or noise),
+            `DETECTED_LANGUAGE_NOT_SUPPORTED` (400), `LANGUAGE_NOT_ENABLED_IN_REGION` (400; includes `detected_language` when the detected language is not deployed in the region, and omits it when `auto` itself is not enabled, for example outside the US region),
+            `LID_UNAVAILABLE` (503). On these errors, retry with `language` set explicitly. Not available on `pulse-pro` or on streaming.
+            Detection works best with at least about 10 seconds of speech; on clips of a few seconds it is less reliable and more
+            often returns `LANGUAGE_DETECTION_LOW_CONFIDENCE`, so pass `language` explicitly for short clips when you know it.
+            
+            **Region gating.** Indic single-language codes and `multi-indic` are enabled in the India region only. `zh`, `ja`, `ko`, and `multi-asian` are enabled in every region. Set `language` explicitly when you know the audio language; omission may return `LANGUAGE_NOT_ENABLED_IN_REGION` if the `multi-*` auto-detect aggregator (not `language=auto`) is not enabled for your region.
+            
+            - **Pulse Pro**: pass `en`. Any other value returns HTTP 400 at validation.
+            - **Pulse**: pass any code above. See the [Pulse model card](/model-cards/speech-to-text/pulse) for the full table with language names.
         
-        diarize : typing.Optional[bool]
-            Multi-speaker identification; adds per-word and per-utterance speaker labels.
+        word_timestamps : typing.Optional[TranscribeRequestWordTimestamps]
+            Include the per-word `words[]` array in the response. Each entry carries the recognized `word`, its `start`/`end` timestamps, and a per-word `confidence` score (0.0 to 1.0). With `diarize=true`, entries also include `speaker`.
+            
+            Must be the lowercase string `"true"` or `"false"`. Any other value (including integer or capitalized variants) returns HTTP 400.
+        
+        diarize : typing.Optional[TranscribeRequestDiarize]
+            Multi-speaker identification. Adds per-word and per-utterance speaker labels.
+            
+            Must be the lowercase string `"true"` or `"false"`. Any other value (including integer or capitalized variants) returns HTTP 400.
+        
+        keywords : typing.Optional[str]
+            Pulse only. Boost recognition of specific words or phrases for this request. The same parameter works on the realtime WebSocket endpoint.
+            
+            **Entry format:** `KEYWORD` or `KEYWORD:INTENSIFIER`, where `INTENSIFIER` is a number that defaults to `1`. Example: `Blackwell:2,Jensen Huang:2`. Matching is case-sensitive. Duplicates: last-wins (`NVIDIA:1,NVIDIA:5` is equivalent to `NVIDIA:5`). Max 1000 keywords per request; sending more returns `400` with `keywords too large (max 1000)` in `errors[]`.
+            
+            **Encodings.** Comma-string (recommended), repeated key (`keywords=a&keywords=b`), and bracketed array (`keywords[]=a`) are all accepted. A JSON-array literal (`["a","b"]`) does not boost. Pass the raw string.
+            
+            **Intensifier.** Default `1`, recommended `1` to `3`. Above `10` is not recommended: higher values increase the chance of hallucinating the keyword when it was not spoken. Reuse the same keyword list across requests when the vocabulary is stable.
+            
+            See [Keyword Boosting](/models/speech-to-text/features/keyword-boosting) for the full contract and worked examples.
         
         webhook_url : typing.Optional[str]
-            Pulse Pro only. If set, the response is `200` with `{"status": "processing", "request_id": "..."}` immediately, and the full transcription is delivered to this URL when ready. Use for long files where you do not want to hold an HTTP connection open.
+            If set, the response is `200` with `{"status": "processing", "request_id": "..."}` immediately, and the full transcription is delivered to this URL when ready. Use for long files where you do not want to hold an HTTP connection open. Works with both `pulse` and `pulse-pro`. With `pulse-pro`, audio in this mode is capped at 50 MB, whether uploaded or fetched from a URL; larger audio returns `413`.
         
         webhook_method : typing.Optional[TranscribeRequestWebhookMethod]
-            HTTP method to use when calling the webhook. Pulse Pro only.
+            HTTP method to use when calling the webhook.
         
         webhook_extra : typing.Optional[str]
-            Arbitrary metadata returned to the webhook in addition to the transcription payload. Pulse Pro only.
+            Arbitrary metadata returned to the webhook in addition to the transcription payload.
         
         redact_pii : typing.Optional[TranscribeRequestRedactPii]
-            Redact personally identifiable information from the transcript.
-            Names → `[FIRSTNAME_*]` / `[LASTNAME_*]`, phone numbers →
-            `[PHONENUMBER_*]`, addresses → `[ADDRESS_*]`, etc. The redaction
-            tokens use sequential indices so multiple occurrences of the same
-            entity get distinct labels (`[FIRSTNAME_1]`, `[FIRSTNAME_2]`).
+            Pulse only. Applies with `?model=pulse`; Pulse Pro ignores it and returns the transcript unredacted. Redact personally identifiable information from the transcript. Tokens use the shape `[ENTITYTYPE_N]` where N is a per-entity sequential index (e.g. `[FIRSTNAME_1]`). Entity types include `FIRSTNAME`, `LASTNAME`, `PHONENUMBER`, `ADDRESS`, `EMAIL`.
             
-            **Language support:** currently effective only on `en` and `hi`.
-            Setting `redact_pii=true` on other language codes is accepted
-            but does not redact.
+            **Language support:** effective on `en` and `hi`. Accepted on other codes but redaction is not reliable.
         
         redact_pci : typing.Optional[TranscribeRequestRedactPci]
-            Redact payment card information (credit-card numbers, CVV, account
-            numbers, etc.). Replaces matches with `[ACCOUNTNUMBER_*]` tokens.
-            Use alongside `redact_pii=true` for full PCI-compliant transcript
-            handling.
+            Pulse only. Applies with `?model=pulse`; Pulse Pro ignores it and returns the transcript unredacted. Redact payment card information. Tokens use the shape `[ENTITYTYPE_N]`. Known entity types include `ACCOUNTNAME` (cardholder name), `CREDITCARDNUMBER` (card PAN), `CREDITCARDCVV`, `ZIPCODE`, `ACCOUNTNUMBER`. Use alongside `redact_pii=true` for combined PII + PCI redaction.
             
-            **Language support:** currently effective only on `en` and `hi`.
-            Setting `redact_pci=true` on other language codes is accepted
-            but does not redact.
+            **Language support:** currently effective only on `en` and `hi`. Setting `redact_pci=true` on other language codes is accepted but does not redact.
         
         emotion_detection : typing.Optional[TranscribeRequestEmotionDetection]
             When `true`, the response adds an `emotions` object mapping detected
@@ -224,8 +246,8 @@ class RawSpeechToTextClient:
         HttpResponse[TranscribeResponse]
             Transcription succeeded. The response body has two shapes:
             
-            - **Sync**: full `TranscriptionResponse` with `transcription`, `words`, `metadata`, etc. Returned when `webhook_url` is not set (all `?model=pulse` requests, and `?model=pulse-pro` requests without a webhook).
-            - **Async**: `{ "status": "processing", "request_id": "..." }`. Returned when `?model=pulse-pro` is paired with `webhook_url`. The full `TranscriptionResponse` then arrives on the webhook when ready.
+            - **Sync**: full `TranscriptionResponse` with `transcription`, `words`, `metadata`, etc. Returned when `webhook_url` is not set.
+            - **Async**: `{ "status": "processing", "request_id": "..." }`. Returned when `webhook_url` is set, with either model. The full `TranscriptionResponse` then arrives on the webhook when ready.
         """
         _response = self._client_wrapper.httpx_client.request(
             "waves/v1/stt/",
@@ -236,6 +258,7 @@ class RawSpeechToTextClient:
                 "language": language,
                 "word_timestamps": word_timestamps,
                 "diarize": diarize,
+                "keywords": keywords,
                 "webhook_url": webhook_url,
                 "webhook_method": webhook_method,
                 "webhook_extra": webhook_extra,
@@ -305,8 +328,30 @@ class RawSpeechToTextClient:
                         ),
                     ),
                 )
+            if _response.status_code == 422:
+                raise UnprocessableEntityError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 429:
                 raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -350,7 +395,9 @@ class RawSpeechToTextClient:
 
         ## Model selection
 
-        Today only `?model=pulse` is supported on the streaming endpoint. `?model=pulse-pro` is rejected with `400` before WebSocket upgrade because Pulse Pro has no streaming worker; use `POST /waves/v1/stt/?model=pulse-pro` (HTTP) instead.
+        - **`?model=pulse`** — multilingual.
+        - **`?model=pulse-2`** — Enterprise plans only; [contact sales](https://smallest.ai/book-a-demo) or email [sales@smallest.ai](mailto:sales@smallest.ai) to enable it. English-only (`language=en` or omitted). Adds built-in end-of-turn detection (finals close on turn boundaries instead of a fixed silence/word-count window — `eou_timeout_ms`, `finalize_on_words`, and `max_words` are ignored by default - don't send them; if you do, they still take effect and compete with end-of-turn detection), plus per-utterance `emotion` and `gender` on every final (on by default, opt out with `emotion_detection=false` / `gender_detection=false`).
+        - **`?model=pulse-pro`** is rejected with `400` because Pulse Pro has no streaming worker; use `POST /waves/v1/stt/?model=pulse-pro` (HTTP) instead.
 
         ## How it works
 
@@ -372,7 +419,7 @@ class RawSpeechToTextClient:
         ```python
         import asyncio, json, websockets
 
-        URL = "wss://api.smallest.ai/waves/v1/stt/live?model=pulse&language=en&sample_rate=16000&encoding=linear16&itn_normalize=true&finalize_on_words=false&eou_timeout_ms=1000"
+        URL = "wss://api.smallest.ai/waves/v1/stt/live?model=pulse&language=en&sample_rate=16000&encoding=linear16&itn_normalize=true&eou_timeout_ms=1000"
         HEADERS = {"Authorization": f"Bearer {API_KEY}"}
 
         async def run_voice_agent(audio_source, llm_reply, stop_event):
@@ -389,9 +436,9 @@ class RawSpeechToTextClient:
                 async def consume():
                     async for msg in ws:
                         data = json.loads(msg)
-                        if data.get("is_last"): break          # only fires after close_stream
                         if data.get("is_final"):
                             await llm_reply(data["transcript"])  # ITN-normalized full turn
+                        if data.get("is_last"): break          # only fires after close_stream
 
                 producer = asyncio.create_task(stream_audio())
                 consumer = asyncio.create_task(consume())
@@ -429,7 +476,7 @@ class RawSpeechToTextClient:
 
         ## Common gotchas
 
-        - **`model` is required.** Missing or invalid values return `400` before the WebSocket upgrades.
+        - **`model` is optional and defaults to `pulse`.** An invalid value returns `400` during the WebSocket handshake.
         - **Match `sample_rate` to your audio.** The server does not resample; mismatched rates produce garbage transcripts.
         - **Existing clients** on `wss://api.smallest.ai/waves/v1/pulse/get_text` continue to work alongside this unified path.
 
@@ -487,10 +534,11 @@ class AsyncRawSpeechToTextClient:
         self,
         *,
         model: TranscribeRequestModel,
-        language: TranscribeRequestLanguage,
         request: typing.Union[bytes, typing.Iterator[bytes], typing.AsyncIterator[bytes]],
-        word_timestamps: typing.Optional[bool] = None,
-        diarize: typing.Optional[bool] = None,
+        language: typing.Optional[TranscribeRequestLanguage] = None,
+        word_timestamps: typing.Optional[TranscribeRequestWordTimestamps] = None,
+        diarize: typing.Optional[TranscribeRequestDiarize] = None,
+        keywords: typing.Optional[str] = None,
         webhook_url: typing.Optional[str] = None,
         webhook_method: typing.Optional[TranscribeRequestWebhookMethod] = None,
         webhook_extra: typing.Optional[str] = None,
@@ -503,19 +551,19 @@ class AsyncRawSpeechToTextClient:
         """
         Transcribe an audio file. The model is chosen via `?model=`:
         
-        - `?model=pulse-pro`: English-only, leaderboard-ranked accuracy. Raw bytes only; pass `webhook_url` to receive transcription asynchronously on long files.
-        - `?model=pulse`: multilingual transcription (21 streaming + 26 pre-recorded languages), supports both raw bytes and audio-by-URL.
+        - `?model=pulse-pro`: English-only, leaderboard-ranked accuracy. Raw bytes or audio-by-URL; pass `webhook_url` to receive transcription asynchronously on long files.
+        - `?model=pulse`: multilingual transcription (21 streaming + 12 pre-recorded languages), supports both raw bytes and audio-by-URL.
         
         ## When to use this
         
-        Use this endpoint when you have a complete audio file (call recording, voicemail, podcast episode) and want the transcript back in one response. For live transcription as audio arrives, use the realtime WebSocket endpoint (`WS /waves/v1/stt/live`) instead.
+        Use this endpoint when you have a complete audio file (call recording, voicemail, podcast episode) and want the transcript back in one response. For live transcription as audio arrives, use the realtime WebSocket endpoint (`WS /waves/v1/stt/live?model=pulse`).
         
-        Pulse Pro has no streaming worker today; calls to `WS /waves/v1/stt/live?model=pulse-pro` return `400` before the WebSocket upgrades.
+        Pulse Pro is HTTP-only.
         
         ## Input methods
         
         - **Raw bytes**: `Content-Type: application/octet-stream` with the audio in the body. All knobs are query parameters.
-        - **URL (`?model=pulse` only)**: `Content-Type: application/json` with `{"url": "..."}` in the body.
+        - **URL**: `Content-Type: application/json` with `{"url": "..."}` in the body. Works with both `?model=pulse` and `?model=pulse-pro`.
         
         ## Examples
         
@@ -579,69 +627,86 @@ class AsyncRawSpeechToTextClient:
         ## Common gotchas
         
         - **`model` is required.** Missing or invalid values return `400` with an enum-validation error.
-        - **Pulse Pro is English only.** Pass `language=en`. Other language codes are accepted at the wire level but produce unpredictable output.
-        - **Pulse Pro does not support audio-by-URL.** Send raw bytes or use `?model=pulse` for the URL flow.
-        - **Async (webhook) mode is Pulse Pro only.** Pulse runs sync only on this endpoint.
-        - **Max payload 250 MB.** Larger requests return `413`. Compress to mono 16 kHz PCM if you are close to the limit; quality is unaffected.
+        - **Pulse Pro is English only.** Pass `language=en`. Any other value returns `400 invalid_enum_value` (`Expected 'en', received '<x>'`).
+        - **Pulse Pro caps audio at 250 MB, or 50 MB with `webhook_url`.** Larger audio returns `413`.
         
         Parameters
         ----------
         model : TranscribeRequestModel
             Selects which ASR model handles the request. Required; missing or invalid values return `400`.
             
-            - `pulse-pro`: English only, leaderboard-ranked accuracy, raw bytes only; supports async via `webhook_url`.
-            - `pulse`: multilingual (39 languages), raw bytes OR URL.
-        
-        language : TranscribeRequestLanguage
-            Language of the audio file. This endpoint is **Pre-Recorded (HTTP)** — for streaming, switch to `WSS /waves/v1/stt/live` (different supported language set).
-            
-            **26 single-language codes:** `en`, `hi`, `de`, `es`, `ru`, `it`, `fr`, `nl`, `pt`, `uk`, `pl`, `cs`, `sk`, `lv`, `et`, `ro`, `fi`, `sv`, `bg`, `hu`, `da`, `lt`, `mt`, `zh`, `ja`, `ko`.
-            
-            **Regional auto-detect aggregators** for unknown audio:
-            - `multi-eu` — auto-detects across all 21 European codes plus `en`.
-            - `multi-asian` — auto-detects across `zh`, `ko`, `ja`, `en`.
-            - `multi-indic`: auto-detects across `en`, `hi`, `gu`, `mr`, `bn`, `or`. India region only.
-            
-            - **Pulse Pro**: pass `en`.
-            - **Pulse**: pass any of the single-language codes above, or use the `multi-eu` / `multi-asian` / `multi-indic` aggregator for unknown audio. See the [Pulse model card](/models/model-cards/speech-to-text/pulse) for the full table with language names.
+            - `pulse-pro`: English only, leaderboard-ranked accuracy, raw bytes or audio-by-URL; supports async via `webhook_url`.
+            - `pulse`: multilingual (21 streaming + 12 pre-recorded languages), raw bytes OR URL.
         
         request : typing.Union[bytes, typing.Iterator[bytes], typing.AsyncIterator[bytes]]
         
-        word_timestamps : typing.Optional[bool]
-            Include the per-word `words[]` array in the response — each entry carries the recognized `word`, its `start`/`end` timestamps, and a per-word `confidence` score (0.0–1.0). With `diarize=true`, entries also include `speaker`. On Pulse Pro this costs roughly one-third of throughput.
+        language : typing.Optional[TranscribeRequestLanguage]
+            Language of the audio file. This endpoint is **Pre-Recorded (HTTP)**. For streaming, use `WSS /waves/v1/stt/live` (different supported-language set).
+            
+            Always pass `language`. To auto-detect, pass one of the regional aggregators in the enum. On Pulse Pro, only `en` is accepted; any other value returns HTTP 400.
+            
+            **Single-language codes:** `en`, `hi`, `de`, `es`, `ru`, `it`, `fr`, `nl`, `pt`, `zh`, `ja`, `ko`.
+            
+            **Regional auto-detect aggregators** for unknown audio:
+            - `multi-eu` auto-detects across the European codes plus `en`.
+            - `multi-asian` auto-detects across `zh`, `ko`, `ja`, `en`.
+            - `multi-indic` auto-detects across `en`, `hi`, `gu`, `mr`, `bn`, `or`. India region only.
+            
+            **Automatic detection (`auto`, beta, US region only).** Pass `language=auto` on `model=pulse` and the
+            spoken language is detected from the audio, then transcribed with that language's model. The response adds
+            `detected_language`, `language_confidence` and `mixed_language_detected`. One language is picked per file;
+            if several languages are spoken, the dominant one is used and `mixed_language_detected` is `true`.
+            Detection fails with an error instead of guessing: `NO_SPEECH_DETECTED` (422),
+            `LANGUAGE_DETECTION_LOW_CONFIDENCE` (422, also returned when the audio has no identifiable language, such as music or noise),
+            `DETECTED_LANGUAGE_NOT_SUPPORTED` (400), `LANGUAGE_NOT_ENABLED_IN_REGION` (400; includes `detected_language` when the detected language is not deployed in the region, and omits it when `auto` itself is not enabled, for example outside the US region),
+            `LID_UNAVAILABLE` (503). On these errors, retry with `language` set explicitly. Not available on `pulse-pro` or on streaming.
+            Detection works best with at least about 10 seconds of speech; on clips of a few seconds it is less reliable and more
+            often returns `LANGUAGE_DETECTION_LOW_CONFIDENCE`, so pass `language` explicitly for short clips when you know it.
+            
+            **Region gating.** Indic single-language codes and `multi-indic` are enabled in the India region only. `zh`, `ja`, `ko`, and `multi-asian` are enabled in every region. Set `language` explicitly when you know the audio language; omission may return `LANGUAGE_NOT_ENABLED_IN_REGION` if the `multi-*` auto-detect aggregator (not `language=auto`) is not enabled for your region.
+            
+            - **Pulse Pro**: pass `en`. Any other value returns HTTP 400 at validation.
+            - **Pulse**: pass any code above. See the [Pulse model card](/model-cards/speech-to-text/pulse) for the full table with language names.
         
-        diarize : typing.Optional[bool]
-            Multi-speaker identification; adds per-word and per-utterance speaker labels.
+        word_timestamps : typing.Optional[TranscribeRequestWordTimestamps]
+            Include the per-word `words[]` array in the response. Each entry carries the recognized `word`, its `start`/`end` timestamps, and a per-word `confidence` score (0.0 to 1.0). With `diarize=true`, entries also include `speaker`.
+            
+            Must be the lowercase string `"true"` or `"false"`. Any other value (including integer or capitalized variants) returns HTTP 400.
+        
+        diarize : typing.Optional[TranscribeRequestDiarize]
+            Multi-speaker identification. Adds per-word and per-utterance speaker labels.
+            
+            Must be the lowercase string `"true"` or `"false"`. Any other value (including integer or capitalized variants) returns HTTP 400.
+        
+        keywords : typing.Optional[str]
+            Pulse only. Boost recognition of specific words or phrases for this request. The same parameter works on the realtime WebSocket endpoint.
+            
+            **Entry format:** `KEYWORD` or `KEYWORD:INTENSIFIER`, where `INTENSIFIER` is a number that defaults to `1`. Example: `Blackwell:2,Jensen Huang:2`. Matching is case-sensitive. Duplicates: last-wins (`NVIDIA:1,NVIDIA:5` is equivalent to `NVIDIA:5`). Max 1000 keywords per request; sending more returns `400` with `keywords too large (max 1000)` in `errors[]`.
+            
+            **Encodings.** Comma-string (recommended), repeated key (`keywords=a&keywords=b`), and bracketed array (`keywords[]=a`) are all accepted. A JSON-array literal (`["a","b"]`) does not boost. Pass the raw string.
+            
+            **Intensifier.** Default `1`, recommended `1` to `3`. Above `10` is not recommended: higher values increase the chance of hallucinating the keyword when it was not spoken. Reuse the same keyword list across requests when the vocabulary is stable.
+            
+            See [Keyword Boosting](/models/speech-to-text/features/keyword-boosting) for the full contract and worked examples.
         
         webhook_url : typing.Optional[str]
-            Pulse Pro only. If set, the response is `200` with `{"status": "processing", "request_id": "..."}` immediately, and the full transcription is delivered to this URL when ready. Use for long files where you do not want to hold an HTTP connection open.
+            If set, the response is `200` with `{"status": "processing", "request_id": "..."}` immediately, and the full transcription is delivered to this URL when ready. Use for long files where you do not want to hold an HTTP connection open. Works with both `pulse` and `pulse-pro`. With `pulse-pro`, audio in this mode is capped at 50 MB, whether uploaded or fetched from a URL; larger audio returns `413`.
         
         webhook_method : typing.Optional[TranscribeRequestWebhookMethod]
-            HTTP method to use when calling the webhook. Pulse Pro only.
+            HTTP method to use when calling the webhook.
         
         webhook_extra : typing.Optional[str]
-            Arbitrary metadata returned to the webhook in addition to the transcription payload. Pulse Pro only.
+            Arbitrary metadata returned to the webhook in addition to the transcription payload.
         
         redact_pii : typing.Optional[TranscribeRequestRedactPii]
-            Redact personally identifiable information from the transcript.
-            Names → `[FIRSTNAME_*]` / `[LASTNAME_*]`, phone numbers →
-            `[PHONENUMBER_*]`, addresses → `[ADDRESS_*]`, etc. The redaction
-            tokens use sequential indices so multiple occurrences of the same
-            entity get distinct labels (`[FIRSTNAME_1]`, `[FIRSTNAME_2]`).
+            Pulse only. Applies with `?model=pulse`; Pulse Pro ignores it and returns the transcript unredacted. Redact personally identifiable information from the transcript. Tokens use the shape `[ENTITYTYPE_N]` where N is a per-entity sequential index (e.g. `[FIRSTNAME_1]`). Entity types include `FIRSTNAME`, `LASTNAME`, `PHONENUMBER`, `ADDRESS`, `EMAIL`.
             
-            **Language support:** currently effective only on `en` and `hi`.
-            Setting `redact_pii=true` on other language codes is accepted
-            but does not redact.
+            **Language support:** effective on `en` and `hi`. Accepted on other codes but redaction is not reliable.
         
         redact_pci : typing.Optional[TranscribeRequestRedactPci]
-            Redact payment card information (credit-card numbers, CVV, account
-            numbers, etc.). Replaces matches with `[ACCOUNTNUMBER_*]` tokens.
-            Use alongside `redact_pii=true` for full PCI-compliant transcript
-            handling.
+            Pulse only. Applies with `?model=pulse`; Pulse Pro ignores it and returns the transcript unredacted. Redact payment card information. Tokens use the shape `[ENTITYTYPE_N]`. Known entity types include `ACCOUNTNAME` (cardholder name), `CREDITCARDNUMBER` (card PAN), `CREDITCARDCVV`, `ZIPCODE`, `ACCOUNTNUMBER`. Use alongside `redact_pii=true` for combined PII + PCI redaction.
             
-            **Language support:** currently effective only on `en` and `hi`.
-            Setting `redact_pci=true` on other language codes is accepted
-            but does not redact.
+            **Language support:** currently effective only on `en` and `hi`. Setting `redact_pci=true` on other language codes is accepted but does not redact.
         
         emotion_detection : typing.Optional[TranscribeRequestEmotionDetection]
             When `true`, the response adds an `emotions` object mapping detected
@@ -660,8 +725,8 @@ class AsyncRawSpeechToTextClient:
         AsyncHttpResponse[TranscribeResponse]
             Transcription succeeded. The response body has two shapes:
             
-            - **Sync**: full `TranscriptionResponse` with `transcription`, `words`, `metadata`, etc. Returned when `webhook_url` is not set (all `?model=pulse` requests, and `?model=pulse-pro` requests without a webhook).
-            - **Async**: `{ "status": "processing", "request_id": "..." }`. Returned when `?model=pulse-pro` is paired with `webhook_url`. The full `TranscriptionResponse` then arrives on the webhook when ready.
+            - **Sync**: full `TranscriptionResponse` with `transcription`, `words`, `metadata`, etc. Returned when `webhook_url` is not set.
+            - **Async**: `{ "status": "processing", "request_id": "..." }`. Returned when `webhook_url` is set, with either model. The full `TranscriptionResponse` then arrives on the webhook when ready.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "waves/v1/stt/",
@@ -672,6 +737,7 @@ class AsyncRawSpeechToTextClient:
                 "language": language,
                 "word_timestamps": word_timestamps,
                 "diarize": diarize,
+                "keywords": keywords,
                 "webhook_url": webhook_url,
                 "webhook_method": webhook_method,
                 "webhook_extra": webhook_extra,
@@ -741,8 +807,30 @@ class AsyncRawSpeechToTextClient:
                         ),
                     ),
                 )
+            if _response.status_code == 422:
+                raise UnprocessableEntityError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 429:
                 raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -786,7 +874,9 @@ class AsyncRawSpeechToTextClient:
 
         ## Model selection
 
-        Today only `?model=pulse` is supported on the streaming endpoint. `?model=pulse-pro` is rejected with `400` before WebSocket upgrade because Pulse Pro has no streaming worker; use `POST /waves/v1/stt/?model=pulse-pro` (HTTP) instead.
+        - **`?model=pulse`** — multilingual.
+        - **`?model=pulse-2`** — Enterprise plans only; [contact sales](https://smallest.ai/book-a-demo) or email [sales@smallest.ai](mailto:sales@smallest.ai) to enable it. English-only (`language=en` or omitted). Adds built-in end-of-turn detection (finals close on turn boundaries instead of a fixed silence/word-count window — `eou_timeout_ms`, `finalize_on_words`, and `max_words` are ignored by default - don't send them; if you do, they still take effect and compete with end-of-turn detection), plus per-utterance `emotion` and `gender` on every final (on by default, opt out with `emotion_detection=false` / `gender_detection=false`).
+        - **`?model=pulse-pro`** is rejected with `400` because Pulse Pro has no streaming worker; use `POST /waves/v1/stt/?model=pulse-pro` (HTTP) instead.
 
         ## How it works
 
@@ -808,7 +898,7 @@ class AsyncRawSpeechToTextClient:
         ```python
         import asyncio, json, websockets
 
-        URL = "wss://api.smallest.ai/waves/v1/stt/live?model=pulse&language=en&sample_rate=16000&encoding=linear16&itn_normalize=true&finalize_on_words=false&eou_timeout_ms=1000"
+        URL = "wss://api.smallest.ai/waves/v1/stt/live?model=pulse&language=en&sample_rate=16000&encoding=linear16&itn_normalize=true&eou_timeout_ms=1000"
         HEADERS = {"Authorization": f"Bearer {API_KEY}"}
 
         async def run_voice_agent(audio_source, llm_reply, stop_event):
@@ -825,9 +915,9 @@ class AsyncRawSpeechToTextClient:
                 async def consume():
                     async for msg in ws:
                         data = json.loads(msg)
-                        if data.get("is_last"): break          # only fires after close_stream
                         if data.get("is_final"):
                             await llm_reply(data["transcript"])  # ITN-normalized full turn
+                        if data.get("is_last"): break          # only fires after close_stream
 
                 producer = asyncio.create_task(stream_audio())
                 consumer = asyncio.create_task(consume())
@@ -865,7 +955,7 @@ class AsyncRawSpeechToTextClient:
 
         ## Common gotchas
 
-        - **`model` is required.** Missing or invalid values return `400` before the WebSocket upgrades.
+        - **`model` is optional and defaults to `pulse`.** An invalid value returns `400` during the WebSocket handshake.
         - **Match `sample_rate` to your audio.** The server does not resample; mismatched rates produce garbage transcripts.
         - **Existing clients** on `wss://api.smallest.ai/waves/v1/pulse/get_text` continue to work alongside this unified path.
 

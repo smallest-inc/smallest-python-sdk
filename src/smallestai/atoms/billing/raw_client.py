@@ -13,6 +13,7 @@ from ...core.parse_error import ParsingError
 from ...core.request_options import RequestOptions
 from ...core.unchecked_base_model import construct_type
 from ..errors.bad_request_error import BadRequestError
+from ..errors.forbidden_error import ForbiddenError
 from ..errors.not_found_error import NotFoundError
 from ..errors.unauthorized_error import UnauthorizedError
 from ..types.billing_balance_response import BillingBalanceResponse
@@ -74,6 +75,17 @@ class RawBillingClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
@@ -88,6 +100,7 @@ class RawBillingClient:
         *,
         limit: typing.Optional[int] = None,
         offset: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
         from_: typing.Optional[dt.datetime] = None,
         to: typing.Optional[dt.datetime] = None,
         type: typing.Optional[GetLedgerBillingRequestType] = None,
@@ -110,6 +123,16 @@ class RawBillingClient:
           exports.
         - `from > to` returns 400.
 
+        **Paging**
+
+        Rows come newest first. Every response carries `nextCursor`; pass it
+        back as `cursor` (with the same filters and window) to get the next
+        older page. `nextCursor` is `null` on the last page. Cursor paging has
+        no depth limit.
+
+        `offset` also works, but `offset + limit` cannot exceed **10,000**; a
+        deeper offset returns 400. Use `cursor` to read further back.
+
         **Filters**
 
         - `type` filters to a single transaction type. `PAYMENTS` is a
@@ -123,7 +146,10 @@ class RawBillingClient:
             Page size (1–100).
 
         offset : typing.Optional[int]
-            Offset for pagination.
+            Offset for pagination. `offset + limit` cannot exceed 10,000; a deeper page returns 400. Must be 0 when `cursor` is set.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` from the previous page. Returns the rows older than that page, with no depth limit. Send the same `from`, `to`, `type` and `scope` as the first page.
 
         from_ : typing.Optional[dt.datetime]
             Lower bound of the query window (ISO 8601, `Z`-suffixed UTC recommended). Defaults to seven days before `to`. Cannot be earlier than `2026-03-02T00:00:00Z`.
@@ -152,6 +178,7 @@ class RawBillingClient:
             params={
                 "limit": limit,
                 "offset": offset,
+                "cursor": cursor,
                 "from": serialize_datetime(from_) if from_ is not None else None,
                 "to": serialize_datetime(to) if to is not None else None,
                 "type": type,
@@ -182,6 +209,17 @@ class RawBillingClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -237,6 +275,17 @@ class RawBillingClient:
                 return HttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -305,6 +354,17 @@ class RawBillingClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
@@ -321,9 +381,9 @@ class RawBillingClient:
         Returns a Stripe-hosted PDF URL for the invoice. The URL is
         short-lived; fetch fresh when you need to hand it to a user.
 
-        Requesting an invoice that does not belong to the caller's
-        organization returns 404 (not 403), so a foreign invoice ID cannot
-        be confirmed to exist.
+        Pass a valid Stripe invoice ID returned by [`GET /payment/v1/invoices`](#operation/listInvoices).
+        Passing an invoice ID that belongs to a different organization
+        returns 404 (not 403), so a foreign ID cannot be confirmed to exist.
 
         Parameters
         ----------
@@ -356,6 +416,17 @@ class RawBillingClient:
                 return HttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -435,6 +506,17 @@ class AsyncRawBillingClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
@@ -449,6 +531,7 @@ class AsyncRawBillingClient:
         *,
         limit: typing.Optional[int] = None,
         offset: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
         from_: typing.Optional[dt.datetime] = None,
         to: typing.Optional[dt.datetime] = None,
         type: typing.Optional[GetLedgerBillingRequestType] = None,
@@ -471,6 +554,16 @@ class AsyncRawBillingClient:
           exports.
         - `from > to` returns 400.
 
+        **Paging**
+
+        Rows come newest first. Every response carries `nextCursor`; pass it
+        back as `cursor` (with the same filters and window) to get the next
+        older page. `nextCursor` is `null` on the last page. Cursor paging has
+        no depth limit.
+
+        `offset` also works, but `offset + limit` cannot exceed **10,000**; a
+        deeper offset returns 400. Use `cursor` to read further back.
+
         **Filters**
 
         - `type` filters to a single transaction type. `PAYMENTS` is a
@@ -484,7 +577,10 @@ class AsyncRawBillingClient:
             Page size (1–100).
 
         offset : typing.Optional[int]
-            Offset for pagination.
+            Offset for pagination. `offset + limit` cannot exceed 10,000; a deeper page returns 400. Must be 0 when `cursor` is set.
+
+        cursor : typing.Optional[str]
+            The `nextCursor` from the previous page. Returns the rows older than that page, with no depth limit. Send the same `from`, `to`, `type` and `scope` as the first page.
 
         from_ : typing.Optional[dt.datetime]
             Lower bound of the query window (ISO 8601, `Z`-suffixed UTC recommended). Defaults to seven days before `to`. Cannot be earlier than `2026-03-02T00:00:00Z`.
@@ -513,6 +609,7 @@ class AsyncRawBillingClient:
             params={
                 "limit": limit,
                 "offset": offset,
+                "cursor": cursor,
                 "from": serialize_datetime(from_) if from_ is not None else None,
                 "to": serialize_datetime(to) if to is not None else None,
                 "type": type,
@@ -543,6 +640,17 @@ class AsyncRawBillingClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -598,6 +706,17 @@ class AsyncRawBillingClient:
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -666,6 +785,17 @@ class AsyncRawBillingClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
@@ -682,9 +812,9 @@ class AsyncRawBillingClient:
         Returns a Stripe-hosted PDF URL for the invoice. The URL is
         short-lived; fetch fresh when you need to hand it to a user.
 
-        Requesting an invoice that does not belong to the caller's
-        organization returns 404 (not 403), so a foreign invoice ID cannot
-        be confirmed to exist.
+        Pass a valid Stripe invoice ID returned by [`GET /payment/v1/invoices`](#operation/listInvoices).
+        Passing an invoice ID that belongs to a different organization
+        returns 404 (not 403), so a foreign ID cannot be confirmed to exist.
 
         Parameters
         ----------
@@ -717,6 +847,17 @@ class AsyncRawBillingClient:
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        construct_type(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,

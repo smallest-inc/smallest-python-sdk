@@ -8,6 +8,9 @@ useDefault = true
 description = "PostHog public write-only project key, and generated wire-test fixtures"
 regexes = [
   '''phc_[A-Za-z0-9]{40,}''',
+  # Fern-generated docstring/wire-test placeholder for a secret value on the
+  # Secrets API (`sk_live_xxxxxxxxxxxx`). The all-x body never matches a real key.
+  '''sk_live_x{6,}''',
 ]
 # wiremock/wiremock-mappings.json is a generated wire-test fixture. Its stub
 # responses contain example (non-real) LiveKit JWT tokens for the web-call

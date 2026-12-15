@@ -5,6 +5,8 @@ import typing
 import pydantic
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.unchecked_base_model import UncheckedBaseModel
+from .tts_request_content_filter import TtsRequestContentFilter
+from .tts_request_date_format import TtsRequestDateFormat
 from .tts_request_language import TtsRequestLanguage
 from .tts_request_model import TtsRequestModel
 from .tts_request_number_pronunciation_language import TtsRequestNumberPronunciationLanguage
@@ -14,7 +16,7 @@ from .tts_request_output_format import TtsRequestOutputFormat
 class TtsRequest(UncheckedBaseModel):
     text: str = pydantic.Field()
     """
-    The text to convert to speech.
+    The text to convert to speech. Max 8000 characters after trim; whitespace-only strings are rejected.
     """
 
     voice_id: str = pydantic.Field()
@@ -25,15 +27,22 @@ class TtsRequest(UncheckedBaseModel):
     model: typing.Optional[TtsRequestModel] = pydantic.Field(default=None)
     """
     TTS model to route the request to. Controls which model pool serves
-    this synthesis.
+    this synthesis. If you omit `model`, it's picked from the voice: Pro catalog voices use `lightning_v3.1_pro`, all others `lightning_v3.1`.
     
-    - `lightning_v3.1` (default) — standard Lightning v3.1.
+    - `lightning_v3.1`: standard Lightning v3.1. Retiring on Nov
+      30, 2026; use `lightning_v3.1_pro`.
     - `lightning_v3.1_pro` — Lightning v3.1 Pro pool. Improved audio
       quality and naturalness, with a curated voice catalog. See the
-      [Lightning v3.1 Pro model card](/models/model-cards/text-to-speech/lightning-v-3-1-pro)
+      [Lightning v3.1 Pro model card](/model-cards/text-to-speech/lightning-v-3-1-pro)
       for supported voice IDs.
+    - `lightning_v3.1_pro_10_26` — [preview] New Lightning v3.1 Pro
+      checkpoint for English, Spanish and Hindi. Accepts every Pro
+      voice. On 2026-11-28, it becomes the stable `lightning_v3.1_pro`
+      for these three languages only; all other languages are
+      unchanged. `lightning_v3.1_pro_10_26` remains available until
+      2026-12-28. See [Checkpoints](/model-cards/text-to-speech/lightning-v-3-1-pro#checkpoints).
     
-    Same concurrency and latency profile across both. Other request
+    Same concurrency and latency profile across all three. Other request
     parameters behave identically.
     """
 
@@ -72,12 +81,15 @@ class TtsRequest(UncheckedBaseModel):
     - 10 Indic: Hindi, Marathi, Gujarati, Punjabi, Bengali, Odia, Tamil, Telugu, Kannada, Malayalam
     
     **On `lightning_v3.1_pro`** — 31 supported languages (adds 11 over base):
-    - 13 European: base 10 plus Greek, Finnish, Norwegian
-    - 8 Asian & Middle Eastern: Chinese, Japanese, Korean, Indonesian, Malay, Vietnamese, Turkish, Arabic
+    - 13 European: base 10 plus Greek (`el`), Finnish (`fi`), Norwegian (`no`)
+    - 8 Asian & Middle Eastern: Chinese (`zh`), Japanese (`ja`), Korean (`ko`), Indonesian (`id`), Malay (`ms`), Vietnamese (`vi`), Turkish (`tr`), Arabic (`ar`)
     - 10 Indic: same as base
+    - `el`, `fi`, `no`, `zh`, `ja`, `ko`, `id`, `ms`, `vi` and `tr` work only on `lightning_v3.1_pro`. `lightning_v3.1` rejects them with `Language '<code>' is not supported on the lightning_v3.1 model`.
     - Pass `en` → UK + American accented English.
     - Pass `hi` → Indian accented English + Hindi (code-switching).
     - Omit `language` → defaults to `en + hi` (mixed Indian + Western English coverage, auto-detected from input text).
+    
+    On `lightning_v3.1_pro_10_26`, use `en` (English), `es` (Spanish with English code-switching) or `hi` (Hindi with English code-switching).
     """
 
     number_pronunciation_language: typing.Optional[TtsRequestNumberPronunciationLanguage] = pydantic.Field(default=None)
@@ -103,7 +115,80 @@ class TtsRequest(UncheckedBaseModel):
     is generally the desired reading for native-language voices.
     
     Accepts the same language codes as `language` (including `auto`,
-    `nl`, `sv`).
+    `nl`, `sv`). The same per-model rules apply:
+    `el`, `fi`, `no`, `zh`, `ja`, `ko`, `id`, `ms`, `vi` and `tr` work only on
+    `lightning_v3.1_pro`.
+    """
+
+    date_format: typing.Optional[TtsRequestDateFormat] = pydantic.Field(default=None)
+    """
+    Optional. Controls how all-numeric dates (e.g. `05/03/2024`) are
+    read out, independent of the synthesis voice:
+    
+    - `EU` — day/month order (`DD/MM`): `05/03/2024` → "fifth March,
+      twenty twenty four".
+    - `US` — month/day order (`MM/DD`): `05/03/2024` → "May third,
+      twenty twenty four".
+    
+    Omit this field to keep the existing behaviour: English dates
+    default to `US` (`MM/DD`). Applies across all languages, so you can
+    force day-first (`DD/MM`) reading — e.g. the Indian convention — on
+    any voice.
+    """
+
+    math_notation: typing.Optional[bool] = pydantic.Field(default=None)
+    """
+    Opt-in flag that reads digit-flanked math operators (`5 x 3`,
+    `2 ^ 10`, `6 ÷ 2`) as words instead of leaving them for the
+    default number reader. Off by default because in real traffic
+    digit-flanked `NxN` is more often a product dimension, the
+    `24x7` idiom, or a vehicle-registration code than an actual
+    multiplication.
+    
+    When `true`, the normalizer replaces the operator with the
+    spoken word matched to `number_pronunciation_language`:
+    
+    | Glyphs | en (default / fallback) | hi | mr |
+    |---|---|---|---|
+    | `×` `x` `X` `*` | times | गुणा | गुणिले |
+    | `÷` and spaced `/` | divided by | बटा | भागिले |
+    | `+` | plus | प्लस | अधिक |
+    | spaced `-` `–` `−` | minus | माइनस | वजा |
+    | `=` | equals | बराबर | बरोबर |
+    | `^` `**` | to the power of | की घात | ची घात |
+    
+    Localized only for `hi` and `mr`; every other language falls
+    back to the English words. The operator word follows
+    `number_pronunciation_language`, not the synthesis
+    `language`, so `language=en, number_pronunciation_language=hi`
+    reads `6 x 7` as "छः गुणा सात".
+    
+    Matching rules: unambiguous glyphs (`× ÷ * ^ ** = +` and the
+    wrong-glyph `x`/`X`) fire glued or spaced (`5x3`, `5 x 3`).
+    The ambiguous `-` `–` `−` and `/` fire only when
+    space-padded, so `5-3` stays a range and `1/2` stays a
+    fraction. See [Math notation](/models/text-to-speech/math-notation)
+    for the full lexicon, known limitations (product dimensions,
+    `24x7` idiom, vehicle-reg codes), and EU-language
+    localizations.
+    """
+
+    content_filter: typing.Optional[TtsRequestContentFilter] = pydantic.Field(default=None)
+    """
+    Opt-in profanity filter for the submitted text. Off by default;
+    passing this object is the only way to turn it on. The filter
+    rewrites your text only with `action: redact`; otherwise it either lets the request through or
+    rejects it before synthesis.
+    
+    `action: "reject"` returns HTTP 400 with `error_code:
+    "CONTENT_FILTER_BLOCKED"`, the `language` checked and a
+    `match_count`; the matched terms are never returned or logged.
+    `action: "flag"` synthesizes normally and records the match.
+    
+    Matching is whole-word, not substring. If no verdict is returned
+    the request fails open and the audio is synthesized unfiltered.
+    
+    See [Content filter](/models/text-to-speech/content-filter).
     """
 
     output_format: typing.Optional[TtsRequestOutputFormat] = pydantic.Field(default=None)
@@ -122,7 +207,7 @@ class TtsRequest(UncheckedBaseModel):
 
     word_timestamps: typing.Optional[bool] = pydantic.Field(default=None)
     """
-    **WebSocket-only feature.** Accepted on this endpoint but ignored — no per-word timing information is returned in the sync HTTP or SSE response shape. To receive `status: "word_timestamp"` frames with per-word `{ id, word, start, end }` data, use the WebSocket endpoint `wss://api.smallest.ai/waves/v1/tts/live`. See [Word-level timestamps](/models/documentation/text-to-speech-lightning/word-timestamps).
+    **WebSocket-only feature.** Accepted on this endpoint but ignored — no per-word timing information is returned in the sync HTTP or SSE response shape. To receive `status: "word_timestamp"` frames with per-word `{ id, word, start, end }` data, use the WebSocket endpoint `wss://api.smallest.ai/waves/v1/tts/live`. See [Word-level timestamps](/models/text-to-speech/word-timestamps).
     """
 
     session_id: typing.Optional[str] = pydantic.Field(default=None)

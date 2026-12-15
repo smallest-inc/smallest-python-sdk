@@ -7,6 +7,8 @@ import typing_extensions
 from ....core.pydantic_utilities import IS_PYDANTIC_V2
 from ....core.serialization import FieldMetadata
 from ....core.unchecked_base_model import UncheckedBaseModel
+from .tts_request_message_content_filter import TtsRequestMessageContentFilter
+from .tts_request_message_date_format import TtsRequestMessageDateFormat
 from .tts_request_message_language import TtsRequestMessageLanguage
 from .tts_request_message_model import TtsRequestMessageModel
 from .tts_request_message_number_pronunciation_language import TtsRequestMessageNumberPronunciationLanguage
@@ -26,14 +28,22 @@ class TtsRequestMessage(UncheckedBaseModel):
     model: typing.Optional[TtsRequestMessageModel] = pydantic.Field(default=None)
     """
     TTS model to route the request to. Controls which model pool
-    serves this synthesis.
+    serves this synthesis. If you omit `model`, it's picked from the voice: Pro catalog voices use `lightning_v3.1_pro`, all others `lightning_v3.1`.
     
-    - `lightning_v3.1` (default) — standard Lightning v3.1.
+    - `lightning_v3.1`: standard Lightning v3.1. Retiring on Nov
+      30, 2026; use `lightning_v3.1_pro`.
     - `lightning_v3.1_pro` — Lightning v3.1 Pro pool with a
       curated voice catalog. See the
-      [Pro model card](/models/model-cards/text-to-speech/lightning-v-3-1-pro).
+      [Pro model card](/model-cards/text-to-speech/lightning-v-3-1-pro).
+    - `lightning_v3.1_pro_10_26` — [preview] New Lightning v3.1
+      Pro checkpoint for English, Spanish and Hindi. Accepts every
+      Pro voice. On 2026-11-28, it becomes the stable
+      `lightning_v3.1_pro` for these three languages only; all
+      other languages are unchanged. `lightning_v3.1_pro_10_26`
+      remains available until 2026-12-28. See
+      [Checkpoints](/model-cards/text-to-speech/lightning-v-3-1-pro#checkpoints).
     
-    Same concurrency and latency profile across both. Other
+    Same concurrency and latency profile across all three. Other
     request fields behave identically.
     """
 
@@ -47,17 +57,57 @@ class TtsRequestMessage(UncheckedBaseModel):
         FieldMetadata(alias="continue"),
         pydantic.Field(
             alias="continue",
-            description="This setting controls whether the system should buffer and wait for more input after receiving the current one. If not set, it assumes no more input is coming.",
+            description='Buffering control. Meaning depends on whether `context_id`\nis also set:\n\n- **Without `context_id`** (legacy buffer): `true` holds\n  this text and waits for a later request with\n  `flush: true` before generating any audio.\n- **With `context_id`** (continuations): `true` means\n  "more text for this context is coming" — the fragment\n  is buffered only until it reaches a natural sentence\n  boundary or `max_buffer_delay_ms` elapses, whichever is\n  first. Send `continue: false` to close out the context\n  and speak whatever is left buffered — this frame may\n  omit `text`. See\n  [Continuations](/models/text-to-speech/continuations).\n\nIf not set, assumes no more input is coming.',
         ),
     ] = None
     flush: typing.Optional[bool] = pydantic.Field(default=None)
     """
-    This setting controls whether the system should flush the current buffer.
+    This setting controls whether the system should flush the
+    current buffer. Legacy buffering only — cannot be combined
+    with `context_id` (end a context with `continue: false` or
+    `context_close: true` instead).
     """
 
     complete_backoff_ms: typing.Optional[float] = pydantic.Field(default=None)
     """
     The time in ms to wait after the last chunk is sent before sending the complete response. Default is 4000ms. Maximum is 10000ms.
+    """
+
+    context_id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Groups a sequence of text fragments into one continuous
+    synthesis ("continuations"). Send the same `context_id` on
+    every fragment belonging to one utterance — fragments are
+    buffered and joined at natural sentence boundaries, and
+    each new generation in the context is primed with the
+    audio from the previous one so prosody carries across
+    fragments instead of resetting per-chunk.
+    
+    Fragments sharing a `context_id` on the same connection
+    count as a single concurrency slot, not one per fragment.
+    
+    Cannot be combined with `flush` or `max_buffer_flush_ms` —
+    those are the legacy buffering contract. End a context
+    with `continue: false` or `context_close: true` instead.
+    See [Continuations](/models/text-to-speech/continuations).
+    """
+
+    max_buffer_delay_ms: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Only meaningful together with `context_id`. Upper bound
+    (ms) on how long a fragment may wait for a clean sentence
+    boundary before it's spoken anyway. The deadline starts on
+    the first still-buffered fragment and does not reset as
+    more fragments arrive, so a chatty client can't hold
+    playback in silence indefinitely.
+    """
+
+    context_close: typing.Optional[bool] = pydantic.Field(default=None)
+    """
+    Ends a `context_id` immediately: releases any buffered
+    text and drops that context's carried audio state right
+    away instead of waiting out its idle timeout. May be sent
+    without `text` / `voice_id`.
     """
 
     language: typing.Optional[TtsRequestMessageLanguage] = pydantic.Field(default=None)
@@ -80,12 +130,15 @@ class TtsRequestMessage(UncheckedBaseModel):
     - 10 Indic: Hindi, Marathi, Gujarati, Punjabi, Bengali, Odia, Tamil, Telugu, Kannada, Malayalam
     
     **On `lightning_v3.1_pro`** — 31 supported languages (adds 11 over base):
-    - 13 European: base 10 plus Greek, Finnish, Norwegian
-    - 8 Asian & Middle Eastern: Chinese, Japanese, Korean, Indonesian, Malay, Vietnamese, Turkish, Arabic
+    - 13 European: base 10 plus Greek (`el`), Finnish (`fi`), Norwegian (`no`)
+    - 8 Asian & Middle Eastern: Chinese (`zh`), Japanese (`ja`), Korean (`ko`), Indonesian (`id`), Malay (`ms`), Vietnamese (`vi`), Turkish (`tr`), Arabic (`ar`)
     - 10 Indic: same as base
+    - `el`, `fi`, `no`, `zh`, `ja`, `ko`, `id`, `ms`, `vi` and `tr` work only on `lightning_v3.1_pro`. `lightning_v3.1` rejects them with `Language '<code>' is not supported on the lightning_v3.1 model`.
     - Pass `en` → UK + American accented English.
     - Pass `hi` → Indian accented English + Hindi (code-switching).
     - Omit `language` → defaults to `en + hi` (mixed Indian + Western English coverage).
+    
+    On `lightning_v3.1_pro_10_26`, use `en` (English), `es` (Spanish with English code-switching) or `hi` (Hindi with English code-switching).
     """
 
     number_pronunciation_language: typing.Optional[TtsRequestMessageNumberPronunciationLanguage] = pydantic.Field(
@@ -116,7 +169,64 @@ class TtsRequestMessage(UncheckedBaseModel):
     native-language voices.
     
     Accepts the same language codes as `language` (including
-    `auto`, `nl`, `sv`).
+    `auto`, `nl`, `sv`). The same per-model rules apply:
+    `el`, `fi`, `no`, `zh`, `ja`, `ko`, `id`, `ms`, `vi` and `tr` work only on
+    `lightning_v3.1_pro`.
+    """
+
+    date_format: typing.Optional[TtsRequestMessageDateFormat] = pydantic.Field(default=None)
+    """
+    Optional. Controls how all-numeric dates (e.g. `05/03/2024`)
+    are read out, independent of the synthesis voice:
+    
+    - `EU` — day/month order (`DD/MM`): `05/03/2024` → "fifth
+      March, twenty twenty four".
+    - `US` — month/day order (`MM/DD`): `05/03/2024` → "May
+      third, twenty twenty four".
+    
+    Omit this field to keep the existing behaviour: English dates
+    default to `US` (`MM/DD`). Applies across all languages, so you
+    can force day-first (`DD/MM`) reading — e.g. the Indian
+    convention — on any voice.
+    """
+
+    math_notation: typing.Optional[bool] = pydantic.Field(default=None)
+    """
+    Opt-in flag that reads digit-flanked math operators
+    (`5 x 3`, `2 ^ 10`, `6 ÷ 2`) as words instead of leaving
+    them for the default number reader. Off by default
+    because in real traffic digit-flanked `NxN` is more
+    often a product dimension, the `24x7` idiom, or a
+    vehicle-registration code than an actual multiplication.
+    
+    When `true`, the normalizer replaces the operator with
+    the spoken word matched to
+    `number_pronunciation_language`:
+    
+    | Glyphs | en (default / fallback) | hi | mr |
+    |---|---|---|---|
+    | `×` `x` `X` `*` | times | गुणा | गुणिले |
+    | `÷` and spaced `/` | divided by | बटा | भागिले |
+    | `+` | plus | प्लस | अधिक |
+    | spaced `-` `–` `−` | minus | माइनस | वजा |
+    | `=` | equals | बराबर | बरोबर |
+    | `^` `**` | to the power of | की घात | ची घात |
+    
+    Localized only for `hi` and `mr`; every other language
+    falls back to the English words. The operator word
+    follows `number_pronunciation_language`, not the
+    synthesis `language`, so
+    `language=en, number_pronunciation_language=hi` reads
+    `6 x 7` as "छः गुणा सात".
+    
+    Matching rules: unambiguous glyphs (`× ÷ * ^ ** = +` and
+    the wrong-glyph `x`/`X`) fire glued or spaced (`5x3`,
+    `5 x 3`). The ambiguous `-` `–` `−` and `/` fire only
+    when space-padded, so `5-3` stays a range and `1/2`
+    stays a fraction. See [Math notation](/models/text-to-speech/math-notation)
+    for the full lexicon, known limitations (product
+    dimensions, `24x7` idiom, vehicle-reg codes), and
+    EU-language localizations.
     """
 
     sample_rate: typing.Optional[int] = pydantic.Field(default=None)
@@ -137,6 +247,31 @@ class TtsRequestMessage(UncheckedBaseModel):
     request_id: typing.Optional[str] = pydantic.Field(default=None)
     """
     Optional client-provided request identifier for correlation. Only alphanumeric characters, hyphens, underscores, and dots allowed. Max 128 characters. Echoed back in responses as `external_request_id`.
+    """
+
+    content_filter: typing.Optional[TtsRequestMessageContentFilter] = pydantic.Field(default=None)
+    """
+    Opt-in profanity filter for the submitted text. Off by
+    default; sending this object is the only way to turn it on,
+    and `enabled` must be the literal `true`.
+    
+    The filter rewrites your text only with `action: redact`; otherwise it either lets the
+    message through or rejects it before synthesis.
+    
+    `action: "reject"` returns an error frame carrying
+    `error_code: "CONTENT_FILTER_BLOCKED"`, the `language`
+    checked and a `match_count`, alongside the usual
+    `session_id` and `request_id`; no audio frames are sent and
+    the request never reaches the worker. `action: "flag"`
+    synthesizes normally and records the match.
+    
+    Matching is whole-word rather than substring. The lists
+    consulted are the one for the request's locale plus English.
+    Matched terms are never returned or logged. If no verdict is
+    available the request fails open and the audio is
+    synthesized unfiltered.
+    
+    See [Content filter](/models/text-to-speech/content-filter).
     """
 
     word_timestamps: typing.Optional[bool] = pydantic.Field(default=None)

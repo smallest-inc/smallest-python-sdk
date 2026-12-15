@@ -24,7 +24,9 @@ if typing.TYPE_CHECKING:
         TestCallAgentVersioningBranchesResponse,
         TestCallV2RequestMode,
         UpdateBranchDraftRequestBackgroundSound,
+        UpdateBranchDraftRequestPronunciationDictsItem,
         UpdateBranchDraftRequestSlmModel,
+        UpdateBranchDraftRequestTimezone,
         UpdateDraftAgentVersioningBranchesResponse,
     )
 _dynamic_imports: typing.Dict[str, str] = {
@@ -45,7 +47,9 @@ _dynamic_imports: typing.Dict[str, str] = {
     "TestCallAgentVersioningBranchesResponse": ".types",
     "TestCallV2RequestMode": ".types",
     "UpdateBranchDraftRequestBackgroundSound": ".types",
+    "UpdateBranchDraftRequestPronunciationDictsItem": ".types",
     "UpdateBranchDraftRequestSlmModel": ".types",
+    "UpdateBranchDraftRequestTimezone": ".types",
     "UpdateDraftAgentVersioningBranchesResponse": ".types",
 }
 
@@ -89,6 +93,8 @@ __all__ = [
     "TestCallAgentVersioningBranchesResponse",
     "TestCallV2RequestMode",
     "UpdateBranchDraftRequestBackgroundSound",
+    "UpdateBranchDraftRequestPronunciationDictsItem",
     "UpdateBranchDraftRequestSlmModel",
+    "UpdateBranchDraftRequestTimezone",
     "UpdateDraftAgentVersioningBranchesResponse",
 ]

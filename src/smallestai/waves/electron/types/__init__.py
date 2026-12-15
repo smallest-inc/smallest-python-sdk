@@ -6,6 +6,7 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .chat_completion_request_model import ChatCompletionRequestModel
     from .chat_completion_request_response_format import ChatCompletionRequestResponseFormat
     from .chat_completion_request_response_format_type import ChatCompletionRequestResponseFormatType
     from .chat_completion_request_stop import ChatCompletionRequestStop
@@ -15,7 +16,9 @@ if typing.TYPE_CHECKING:
     from .chat_completion_request_tool_choice_function_function import ChatCompletionRequestToolChoiceFunctionFunction
     from .chat_completion_request_tool_choice_function_type import ChatCompletionRequestToolChoiceFunctionType
     from .chat_completion_request_tool_choice_zero import ChatCompletionRequestToolChoiceZero
+    from .complete_electron_request_x_expire_content import CompleteElectronRequestXExpireContent
 _dynamic_imports: typing.Dict[str, str] = {
+    "ChatCompletionRequestModel": ".chat_completion_request_model",
     "ChatCompletionRequestResponseFormat": ".chat_completion_request_response_format",
     "ChatCompletionRequestResponseFormatType": ".chat_completion_request_response_format_type",
     "ChatCompletionRequestStop": ".chat_completion_request_stop",
@@ -25,6 +28,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ChatCompletionRequestToolChoiceFunctionFunction": ".chat_completion_request_tool_choice_function_function",
     "ChatCompletionRequestToolChoiceFunctionType": ".chat_completion_request_tool_choice_function_type",
     "ChatCompletionRequestToolChoiceZero": ".chat_completion_request_tool_choice_zero",
+    "CompleteElectronRequestXExpireContent": ".complete_electron_request_x_expire_content",
 }
 
 
@@ -50,6 +54,7 @@ def __dir__():
 
 
 __all__ = [
+    "ChatCompletionRequestModel",
     "ChatCompletionRequestResponseFormat",
     "ChatCompletionRequestResponseFormatType",
     "ChatCompletionRequestStop",
@@ -59,4 +64,5 @@ __all__ = [
     "ChatCompletionRequestToolChoiceFunctionFunction",
     "ChatCompletionRequestToolChoiceFunctionType",
     "ChatCompletionRequestToolChoiceZero",
+    "CompleteElectronRequestXExpireContent",
 ]

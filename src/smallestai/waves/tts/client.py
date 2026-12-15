@@ -38,14 +38,20 @@ class TtsClient:
 
     @contextmanager
     def connect(
-        self, *, authorization: typing.Optional[str] = None, request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: typing.Optional[str] = None,
+        expire_content: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Iterator[TtsSocketClient]:
         """
         # Live TTS WebSocket — `/waves/v1/tts/live`
 
         Real-time text-to-speech over a persistent WebSocket connection. The
         `model` field in the request payload selects which Lightning pool serves
-        the synthesis.
+        the synthesis: `lightning_v3.1`, `lightning_v3.1_pro`, or the preview
+        Pro checkpoint `lightning_v3.1_pro_10_26` for English, Spanish and Hindi
+        (see [Checkpoints](/model-cards/text-to-speech/lightning-v-3-1-pro#checkpoints)).
 
         ## When to use this
 
@@ -59,11 +65,13 @@ class TtsClient:
 
         ## Selecting the model
 
-        Pass `"model": "lightning_v3.1"` (default) or
-        `"model": "lightning_v3.1_pro"` on each request. Concurrency and latency
-        are identical across both. Voice catalogs differ — see the
-        [Lightning v3.1](/models/model-cards/text-to-speech/lightning-v-3-1) and
-        [Lightning v3.1 Pro](/models/model-cards/text-to-speech/lightning-v-3-1-pro)
+        Pass `"model": "lightning_v3.1"`, `"model": "lightning_v3.1_pro"`
+        or `"model": "lightning_v3.1_pro_10_26"` (the preview Pro checkpoint for
+        English, Spanish and Hindi; see [Checkpoints](/model-cards/text-to-speech/lightning-v-3-1-pro#checkpoints))
+        on each request. If you omit `model`, it's picked from the voice: Pro catalog voices use `lightning_v3.1_pro`, all others `lightning_v3.1`. Concurrency and latency are identical across all three.
+        Voice catalogs differ — see the
+        [Lightning v3.1](/model-cards/text-to-speech/lightning-v-3-1) and
+        [Lightning v3.1 Pro](/model-cards/text-to-speech/lightning-v-3-1-pro)
         model cards for the per-model catalog.
 
         ## Language behaviour
@@ -83,17 +91,26 @@ class TtsClient:
         - Pass `language: hi` → Indian accented English + Hindi (code-switching).
         - Pass the ISO 639-1 code of any other Pro language (e.g. `ta`, `de`,
           `ja`) with a matching Pro voice. See the
-          [Lightning v3.1 Pro model card](/models/model-cards/text-to-speech/lightning-v-3-1-pro#supported-languages)
+          [Lightning v3.1 Pro model card](/model-cards/text-to-speech/lightning-v-3-1-pro#supported-languages)
           for the full list.
         - Omit `language` → defaults to `en + hi` (mixed Indian + Western
           English coverage).
+
+        On `lightning_v3.1_pro_10_26` (preview), pass `language: en` (English),
+        `es` (Spanish with English code-switching) or `hi` (Hindi with English
+        code-switching); see [Checkpoints](/model-cards/text-to-speech/lightning-v-3-1-pro#checkpoints).
 
         ## Optional features
 
         Set `word_timestamps: true` to receive per-word timing events
         interleaved with the audio chunks (`status: "word_timestamp"`).
         Supported on English + Hindi base-queue voices. See
-        [Word-level timestamps](/models/documentation/text-to-speech-lightning/word-timestamps).
+        [Word-level timestamps](/models/text-to-speech/word-timestamps).
+
+        Send the same `context_id` on a sequence of text fragments to have
+        them buffered, joined at natural sentence boundaries, and spoken as
+        one continuous generation instead of one reset-per-fragment. See
+        [Continuations](/models/text-to-speech/continuations).
 
         ## Connection timeout
 
@@ -111,14 +128,31 @@ class TtsClient:
         wss://api.smallest.ai/waves/v1/tts/live?timeout=120
         ```
 
-        Pass any positive integer (seconds). Smaller values are honored
-        verbatim (e.g. `?timeout=5` closes after 5 s of silence). Use a larger
+        Pass a positive integer (seconds). Smaller values are honored
+        verbatim (e.g. `?timeout=5` closes after 5 s of silence); larger
+        values are clamped to the maximum of **180 seconds**. Use a larger
         value when your application has known pauses between turns — voice
         agents with long human-thinking windows, agentic pipelines waiting on
         an LLM round-trip, etc.
 
         The timeout is reset on every message you send (binary audio in, JSON
-        control in), so keep-alive traffic restarts the clock.
+        control in).
+
+        ## Keep-alive
+
+        To hold a connection open past the timeout without sending audio,
+        send a JSON keep-alive frame:
+
+        ```json
+        {"type": "ping"}
+        ```
+
+        The server replies `{"type": "pong"}` and resets the inactivity timer.
+        `keepalive`, `keep_alive`, and `keep-alive` are accepted as aliases.
+        The frame is handled at the API edge — it never reaches the model and
+        does not affect synthesis. Prefer this over a raised `timeout`: the
+        `pong` also tells you the connection is still live, and it is the only
+        way to stay open past the 180-second cap.
 
         ## Migrating from `/waves/v1/lightning-v3.1/get_speech/stream`
 
@@ -126,8 +160,7 @@ class TtsClient:
         clients should:
 
         1. Update the WebSocket URL to `wss://api.smallest.ai/waves/v1/tts/live`.
-        2. Optionally add `"model": "lightning_v3.1_pro"` to route to the Pro
-           pool. Omitting `model` keeps the existing standard-pool behavior.
+        2. Add `"model": "lightning_v3.1_pro"` and a Pro `voice_id`.
 
         Voice IDs, sample rates, auth, and the response/streaming format are
         unchanged, so downstream audio handling, jitter buffers, and barge-in
@@ -137,6 +170,14 @@ class TtsClient:
         ----------
         authorization : typing.Optional[str]
             Bearer token for authentication. Format: Bearer YOUR_API_KEY
+
+        expire_content : typing.Optional[str]
+            **Enterprise plans only.** Set to `true` on the WebSocket upgrade
+            request to expire this session's content. The input text is
+            deleted within 7 days; the usage record is kept. Omit the header
+            to keep content. On other plans the header is ignored and the
+            session proceeds normally.
+            See [Zero Data Retention](/models/enterprise/zero-data-retention).
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -164,6 +205,8 @@ class TtsClient:
         headers = self._raw_client._client_wrapper.get_headers()
         if authorization is not None:
             headers["Authorization"] = str(authorization)
+        if expire_content is not None:
+            headers["x-expire-content"] = str(expire_content)
         if request_options and "additional_headers" in request_options:
             headers.update(request_options["additional_headers"])
         try:
@@ -201,14 +244,20 @@ class AsyncTtsClient:
 
     @asynccontextmanager
     async def connect(
-        self, *, authorization: typing.Optional[str] = None, request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: typing.Optional[str] = None,
+        expire_content: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.AsyncIterator[AsyncTtsSocketClient]:
         """
         # Live TTS WebSocket — `/waves/v1/tts/live`
 
         Real-time text-to-speech over a persistent WebSocket connection. The
         `model` field in the request payload selects which Lightning pool serves
-        the synthesis.
+        the synthesis: `lightning_v3.1`, `lightning_v3.1_pro`, or the preview
+        Pro checkpoint `lightning_v3.1_pro_10_26` for English, Spanish and Hindi
+        (see [Checkpoints](/model-cards/text-to-speech/lightning-v-3-1-pro#checkpoints)).
 
         ## When to use this
 
@@ -222,11 +271,13 @@ class AsyncTtsClient:
 
         ## Selecting the model
 
-        Pass `"model": "lightning_v3.1"` (default) or
-        `"model": "lightning_v3.1_pro"` on each request. Concurrency and latency
-        are identical across both. Voice catalogs differ — see the
-        [Lightning v3.1](/models/model-cards/text-to-speech/lightning-v-3-1) and
-        [Lightning v3.1 Pro](/models/model-cards/text-to-speech/lightning-v-3-1-pro)
+        Pass `"model": "lightning_v3.1"`, `"model": "lightning_v3.1_pro"`
+        or `"model": "lightning_v3.1_pro_10_26"` (the preview Pro checkpoint for
+        English, Spanish and Hindi; see [Checkpoints](/model-cards/text-to-speech/lightning-v-3-1-pro#checkpoints))
+        on each request. If you omit `model`, it's picked from the voice: Pro catalog voices use `lightning_v3.1_pro`, all others `lightning_v3.1`. Concurrency and latency are identical across all three.
+        Voice catalogs differ — see the
+        [Lightning v3.1](/model-cards/text-to-speech/lightning-v-3-1) and
+        [Lightning v3.1 Pro](/model-cards/text-to-speech/lightning-v-3-1-pro)
         model cards for the per-model catalog.
 
         ## Language behaviour
@@ -246,17 +297,26 @@ class AsyncTtsClient:
         - Pass `language: hi` → Indian accented English + Hindi (code-switching).
         - Pass the ISO 639-1 code of any other Pro language (e.g. `ta`, `de`,
           `ja`) with a matching Pro voice. See the
-          [Lightning v3.1 Pro model card](/models/model-cards/text-to-speech/lightning-v-3-1-pro#supported-languages)
+          [Lightning v3.1 Pro model card](/model-cards/text-to-speech/lightning-v-3-1-pro#supported-languages)
           for the full list.
         - Omit `language` → defaults to `en + hi` (mixed Indian + Western
           English coverage).
+
+        On `lightning_v3.1_pro_10_26` (preview), pass `language: en` (English),
+        `es` (Spanish with English code-switching) or `hi` (Hindi with English
+        code-switching); see [Checkpoints](/model-cards/text-to-speech/lightning-v-3-1-pro#checkpoints).
 
         ## Optional features
 
         Set `word_timestamps: true` to receive per-word timing events
         interleaved with the audio chunks (`status: "word_timestamp"`).
         Supported on English + Hindi base-queue voices. See
-        [Word-level timestamps](/models/documentation/text-to-speech-lightning/word-timestamps).
+        [Word-level timestamps](/models/text-to-speech/word-timestamps).
+
+        Send the same `context_id` on a sequence of text fragments to have
+        them buffered, joined at natural sentence boundaries, and spoken as
+        one continuous generation instead of one reset-per-fragment. See
+        [Continuations](/models/text-to-speech/continuations).
 
         ## Connection timeout
 
@@ -274,14 +334,31 @@ class AsyncTtsClient:
         wss://api.smallest.ai/waves/v1/tts/live?timeout=120
         ```
 
-        Pass any positive integer (seconds). Smaller values are honored
-        verbatim (e.g. `?timeout=5` closes after 5 s of silence). Use a larger
+        Pass a positive integer (seconds). Smaller values are honored
+        verbatim (e.g. `?timeout=5` closes after 5 s of silence); larger
+        values are clamped to the maximum of **180 seconds**. Use a larger
         value when your application has known pauses between turns — voice
         agents with long human-thinking windows, agentic pipelines waiting on
         an LLM round-trip, etc.
 
         The timeout is reset on every message you send (binary audio in, JSON
-        control in), so keep-alive traffic restarts the clock.
+        control in).
+
+        ## Keep-alive
+
+        To hold a connection open past the timeout without sending audio,
+        send a JSON keep-alive frame:
+
+        ```json
+        {"type": "ping"}
+        ```
+
+        The server replies `{"type": "pong"}` and resets the inactivity timer.
+        `keepalive`, `keep_alive`, and `keep-alive` are accepted as aliases.
+        The frame is handled at the API edge — it never reaches the model and
+        does not affect synthesis. Prefer this over a raised `timeout`: the
+        `pong` also tells you the connection is still live, and it is the only
+        way to stay open past the 180-second cap.
 
         ## Migrating from `/waves/v1/lightning-v3.1/get_speech/stream`
 
@@ -289,8 +366,7 @@ class AsyncTtsClient:
         clients should:
 
         1. Update the WebSocket URL to `wss://api.smallest.ai/waves/v1/tts/live`.
-        2. Optionally add `"model": "lightning_v3.1_pro"` to route to the Pro
-           pool. Omitting `model` keeps the existing standard-pool behavior.
+        2. Add `"model": "lightning_v3.1_pro"` and a Pro `voice_id`.
 
         Voice IDs, sample rates, auth, and the response/streaming format are
         unchanged, so downstream audio handling, jitter buffers, and barge-in
@@ -300,6 +376,14 @@ class AsyncTtsClient:
         ----------
         authorization : typing.Optional[str]
             Bearer token for authentication. Format: Bearer YOUR_API_KEY
+
+        expire_content : typing.Optional[str]
+            **Enterprise plans only.** Set to `true` on the WebSocket upgrade
+            request to expire this session's content. The input text is
+            deleted within 7 days; the usage record is kept. Omit the header
+            to keep content. On other plans the header is ignored and the
+            session proceeds normally.
+            See [Zero Data Retention](/models/enterprise/zero-data-retention).
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -327,6 +411,8 @@ class AsyncTtsClient:
         headers = self._raw_client._client_wrapper.get_headers()
         if authorization is not None:
             headers["Authorization"] = str(authorization)
+        if expire_content is not None:
+            headers["x-expire-content"] = str(expire_content)
         if request_options and "additional_headers" in request_options:
             headers.update(request_options["additional_headers"])
         try:

@@ -7,6 +7,9 @@ import typing_extensions
 from ....core.pydantic_utilities import IS_PYDANTIC_V2
 from ....core.serialization import FieldMetadata
 from ....core.unchecked_base_model import UncheckedBaseModel
+from .get_account_details_response_organizations_item_role_name import (
+    GetAccountDetailsResponseOrganizationsItemRoleName,
+)
 
 
 class GetAccountDetailsResponseOrganizationsItem(UncheckedBaseModel):
@@ -15,11 +18,31 @@ class GetAccountDetailsResponseOrganizationsItem(UncheckedBaseModel):
     ] = None
     name: typing.Optional[str] = None
     owner_email: typing_extensions.Annotated[
-        typing.Optional[str], FieldMetadata(alias="ownerEmail"), pydantic.Field(alias="ownerEmail")
+        typing.Optional[str],
+        FieldMetadata(alias="ownerEmail"),
+        pydantic.Field(alias="ownerEmail", description="Email of the organization's Owner."),
     ] = None
     role_id: typing_extensions.Annotated[
-        typing.Optional[int], FieldMetadata(alias="roleId"), pydantic.Field(alias="roleId")
+        typing.Optional[int],
+        FieldMetadata(alias="roleId"),
+        pydantic.Field(
+            alias="roleId",
+            description="Legacy numeric role. `0` is Admin (the Owner is also stored as `0`), `1` is Member, `2` is Billing & Ops. Use `roleName` instead.",
+        ),
     ] = None
+    role_name: typing_extensions.Annotated[
+        typing.Optional[GetAccountDetailsResponseOrganizationsItemRoleName],
+        FieldMetadata(alias="roleName"),
+        pydantic.Field(
+            alias="roleName",
+            description="The user's role in this organization. See [Organization Members](/overview/administration/organization-members#roles).",
+        ),
+    ] = None
+    permissions: typing.Optional[typing.List[str]] = pydantic.Field(default=None)
+    """
+    What this role can do in the organization, for example `AGENT_MGMT`, `BILLING_VIEW` or `API_KEYS`.
+    """
+
     on_prem_enabled: typing_extensions.Annotated[
         typing.Optional[bool], FieldMetadata(alias="onPremEnabled"), pydantic.Field(alias="onPremEnabled")
     ] = None

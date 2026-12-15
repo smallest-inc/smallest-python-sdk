@@ -15,6 +15,8 @@ class CreateAgentRequestLanguage(UncheckedBaseModel):
     Language configuration for the agent.
     Cross-field rule: `default` must be one of the values in `supported`.
     Tamil (`ta`) cannot be combined with other languages in `supported`.
+    If you send `language`, include `switching`, even if only as `{"isEnabled": false}`.
+    Without it the request fails with `400` and `Invalid Input: Required`.
     """
 
     default: typing.Optional[CreateAgentRequestLanguageDefault] = pydantic.Field(default=None)
@@ -28,7 +30,7 @@ class CreateAgentRequestLanguage(UncheckedBaseModel):
     Tamil (`ta`) cannot be combined with other languages.
     """
 
-    switching: typing.Optional[CreateAgentRequestLanguageSwitching] = pydantic.Field(default=None)
+    switching: CreateAgentRequestLanguageSwitching = pydantic.Field()
     """
     Language switching configuration for the agent. If enabled, the agent will be able to switch between languages based on the user's language.
     """

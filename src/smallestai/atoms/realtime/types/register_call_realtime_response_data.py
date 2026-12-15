@@ -15,6 +15,12 @@ class RegisterCallRealtimeResponseData(UncheckedBaseModel):
     WebSocket.
     """
 
+    websocket_url: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Region-correct WebSocket endpoint for this token, without query parameters.
+    Append the access_token as the token query parameter. Older servers may omit it.
+    """
+
     expires_in: typing.Optional[int] = pydantic.Field(default=None)
     """
     Token lifetime in seconds.
@@ -24,6 +30,18 @@ class RegisterCallRealtimeResponseData(UncheckedBaseModel):
     """
     Negotiated audio sample rate (Hz) for the session. Echoed
     back in the WebSocket `session.created` event.
+    """
+
+    input_audio_format: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Audio encoding the server expects for inbound audio sent on the WebSocket
+    (`input_audio_buffer.append`), as an `<encoding>_<rate>` token, e.g. `pcm_24000`.
+    """
+
+    output_audio_format: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Audio encoding the server emits for outbound agent audio (`output_audio.delta`),
+    as an `<encoding>_<rate>` token, e.g. `pcm_24000`.
     """
 
     if IS_PYDANTIC_V2:

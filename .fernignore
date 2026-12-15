@@ -19,9 +19,49 @@ src/smallestai/core/_error_hints.py
 src/smallestai/atoms/errors/bad_request_error.py
 src/smallestai/errors.py
 
+# Hand-aligned root package __init__: exports the `errors` sub-module and
+# `PlanNotEntitledError` alongside the generated client/accessor surface.
+# The generator (even with additional_init_exports) re-emits this file in a
+# shape that drops the `errors` module re-export; pin the hand-aligned one.
+src/smallestai/__init__.py
+
 # Customer-added files (generator never produces these)
 src/smallestai/waves/stream_tts.py
 src/smallestai/waves/types/sample_rate.py
+
+# 5.16.0 is strictly additive: the current spec's full regen DROPS these
+# surfaces, but their removal is deferred to 6.0 (with a migration guide).
+# Pin them so a Fern regen keeps shipping them unchanged. Covers:
+#   atoms.call_actions          (client.atoms.call_actions)
+#   waves.ops / waves.streaming_tts (client.waves.ops / .streaming_tts)
+#   agent widget/avatar + call_action types
+src/smallestai/atoms/call_actions/**
+src/smallestai/waves/ops/**
+src/smallestai/waves/streaming_tts/**
+src/smallestai/waves/types/audio_chunk_status.py
+src/smallestai/waves/types/health_response.py
+src/smallestai/waves/types/service_status.py
+src/smallestai/waves/types/streaming_tts_config.py
+src/smallestai/atoms/types/call_action.py
+src/smallestai/atoms/types/call_action_action_type.py
+src/smallestai/atoms/types/call_action_category.py
+src/smallestai/atoms/types/call_action_condition.py
+src/smallestai/atoms/types/call_action_condition_operator.py
+src/smallestai/atoms/types/call_action_config.py
+src/smallestai/atoms/agents/types/get_agent_avatar_presigned_url_response.py
+src/smallestai/atoms/agents/types/get_agent_avatar_presigned_url_response_data.py
+src/smallestai/atoms/agents/types/get_agent_widget_config_response.py
+src/smallestai/atoms/agents/types/get_agent_widget_config_response_data.py
+src/smallestai/atoms/agents/types/get_agent_widget_config_response_data_mode.py
+src/smallestai/atoms/agents/types/get_agent_widget_config_response_data_position.py
+src/smallestai/atoms/agents/types/get_agent_widget_config_response_data_size.py
+src/smallestai/atoms/agents/types/get_agent_widget_config_response_data_theme.py
+src/smallestai/atoms/agents/types/update_agent_widget_config_request_widget_config.py
+src/smallestai/atoms/agents/types/update_agent_widget_config_request_widget_config_mode.py
+src/smallestai/atoms/agents/types/update_agent_widget_config_request_widget_config_position.py
+src/smallestai/atoms/agents/types/update_agent_widget_config_request_widget_config_size.py
+src/smallestai/atoms/agents/types/update_agent_widget_config_request_widget_config_theme.py
+src/smallestai/atoms/agents/types/update_agent_widget_config_response.py
 
 # Files with non-IR-expressible customizations
 # (shim block in waves/__init__.py lazy-loads the WavesStreamingTTS compat shim).
