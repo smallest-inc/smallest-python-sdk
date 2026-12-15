@@ -9,6 +9,8 @@ Usage:
     audience.list()
 """
 
+import csv
+import io
 import os
 from typing import Any, Dict, List, Optional, Tuple, Union
 
@@ -77,16 +79,18 @@ class Audience:
         """
         url = f"{self.base_url}/audience"
 
-        # Build CSV content (format: firstName,lastName,phoneNumber)
-        csv_lines = ["firstName,lastName,phoneNumber"]
+        # Build CSV content (columns: firstName,lastName,<phone_number_column_name>)
+        buf = io.StringIO()
+        writer = csv.writer(buf, lineterminator="\n")
+        writer.writerow(["firstName", "lastName", phone_number_column_name])
         for i, phone in enumerate(phone_numbers):
             if names and i < len(names):
                 first_name, last_name = names[i]
             else:
                 first_name, last_name = "User", str(i + 1)
-            csv_lines.append(f"{first_name},{last_name},{phone}")
+            writer.writerow([first_name, last_name, phone])
 
-        csv_content = "\n".join(csv_lines)
+        csv_content = buf.getvalue()
 
         files = {"file": ("contacts.csv", csv_content.encode("utf-8"), "text/csv")}
         data = {
