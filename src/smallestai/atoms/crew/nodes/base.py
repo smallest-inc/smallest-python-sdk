@@ -215,8 +215,10 @@ class CrewNode:
 
     async def __cancel_process_event_task(self):
         """Cancel the task to process events"""
-        if self.task_manager and self._process_event_task:
-            await self.task_manager.cancel_task(self._process_event_task)
+        # The field, not the `task_manager` property: the property is None once
+        # stop() has cleared _running, which is exactly when stop() calls this.
+        if self._task_manager and self._process_event_task:
+            await self._task_manager.cancel_task(self._process_event_task)
             self._process_event_task = None
 
     async def start(self, init_event: SDKSystemInitEvent, task_manager: TaskManager):
