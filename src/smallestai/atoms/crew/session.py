@@ -377,7 +377,8 @@ class CrewSession:
         logger.info(f"[{self.name}] Starting cleanup")
         self._running = False
 
-        for task in self._event_tasks:
+        # Copy: a cancelled task removes itself from the set while we loop.
+        for task in list(self._event_tasks):
             if self.task_manager:
                 await self.task_manager.cancel_task(task)
         self._event_tasks.clear()
@@ -483,6 +484,7 @@ class CrewSession:
                     name=task_name,
                 )
                 self._event_tasks.add(task)
+                task.add_done_callback(self._event_tasks.discard)
 
     def __repr__(self):
         return f"<CrewSession: {self.name} ({len(self.nodes)} nodes)>"
